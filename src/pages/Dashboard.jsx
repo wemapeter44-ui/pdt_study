@@ -16,6 +16,10 @@ import {
   ClipboardList,
   Target,
   Sparkles,
+  Plus,
+  RefreshCw,
+  Clock,
+  Trophy,
 } from 'lucide-react';
 
 const initialStats = {
@@ -28,15 +32,19 @@ const initialStats = {
 };
 
 /* ---------- local styles (self-contained, no extra files needed) ---------- */
+// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
 const glass =
   'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)] text-white';
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22D3EE]/30';
 
 const RING = 339.292; // 2 * PI * 54
 
 const styles = `
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.qz-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.qz-grid {
+.db-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
+.db-grid {
   background-image:
     linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
@@ -44,38 +52,76 @@ const styles = `
   -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
           mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
 }
-@keyframes qz-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
-@keyframes qz-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes qz-ring { from { stroke-dashoffset: ${RING}; } }
-@keyframes qz-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.qz-orb { animation: qz-float 14s ease-in-out infinite; }
-@keyframes qz-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.qz-skel {
+@keyframes db-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
+@keyframes db-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes db-ring { from { stroke-dashoffset: ${RING}; } }
+@keyframes db-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes db-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.db-orb { animation: db-float 14s ease-in-out infinite; }
+.db-skel {
   background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 75%);
   background-size: 200% 100%;
-  animation: qz-skel 1.6s ease-in-out infinite;
+  animation: db-skel 1.6s ease-in-out infinite;
 }
-.qz-rise { animation: qz-rise .55s cubic-bezier(.2,.7,.2,1) both; }
-.qz-ring { animation: qz-ring 1.2s cubic-bezier(.2,.7,.2,1) both; }
-.qz-bar { transform-origin: left; animation: qz-bar 1s cubic-bezier(.2,.7,.2,1) both; }
+.db-rise { animation: db-rise .55s cubic-bezier(.2,.7,.2,1) both; }
+.db-ring { animation: db-ring 1.2s cubic-bezier(.2,.7,.2,1) both; }
+.db-bar { transform-origin: left; animation: db-bar 1s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .qz-orb, .qz-rise, .qz-ring, .qz-bar, .qz-skel { animation: none !important; }
+  .db-orb, .db-rise, .db-ring, .db-bar, .db-skel { animation: none !important; }
 }
 `;
+
+/* ---------- helpers ---------- */
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function todayLabel() {
+  return new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+function timeAgo(date) {
+  if (!date) return '';
+
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(date).getTime()) / 1000));
+
+  if (seconds < 60) return 'Just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} d ago`;
+
+  return new Date(date).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' });
+}
+
+function scoreTone(percent) {
+  if (percent >= 80) return 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300';
+  if (percent >= 50) return 'border-amber-400/25 bg-amber-400/10 text-amber-300';
+  return 'border-rose-400/25 bg-rose-400/10 text-rose-300';
+}
+
+/* ---------- small building blocks ---------- */
 
 function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute inset-0 qz-grid" />
-      <div className="qz-orb absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-cyan-500/20 blur-[120px]" />
-      <div className="qz-orb absolute top-1/3 -right-40 w-[30rem] h-[30rem] rounded-full bg-violet-600/20 blur-[120px]" style={{ animationDelay: '-5s' }} />
-      <div className="qz-orb absolute -bottom-48 left-1/3 w-[28rem] h-[28rem] rounded-full bg-blue-600/15 blur-[120px]" style={{ animationDelay: '-9s' }} />
+      <div className="db-grid absolute inset-0" />
+      <div className="db-orb absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" />
+      <div className="db-orb absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-violet-600/20 blur-[120px]" style={{ animationDelay: '-5s' }} />
+      <div className="db-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[120px]" style={{ animationDelay: '-9s' }} />
     </div>
   );
 }
 
 function Skeleton({ className = '' }) {
-  return <span aria-hidden className={`qz-skel block rounded-lg ${className}`} />;
+  return <span aria-hidden className={`db-skel block rounded-lg ${className}`} />;
 }
 
 // Counts up to a number when it first loads
@@ -107,10 +153,33 @@ function CountUp({ value, suffix = '' }) {
   return <>{shown}{suffix}</>;
 }
 
+const ACCENTS = {
+  cyan: {
+    glow: 'bg-[#22D3EE]/30',
+    tile: 'border-[#22D3EE]/20 bg-[#22D3EE]/10 text-[#67E8F9]',
+    edge: 'hover:from-[#22D3EE]/50',
+  },
+  violet: {
+    glow: 'bg-violet-400/30',
+    tile: 'border-violet-400/20 bg-violet-400/10 text-violet-300',
+    edge: 'hover:from-violet-400/50',
+  },
+  amber: {
+    glow: 'bg-amber-400/25',
+    tile: 'border-amber-400/20 bg-amber-400/10 text-amber-300',
+    edge: 'hover:from-amber-400/50',
+  },
+  emerald: {
+    glow: 'bg-emerald-400/25',
+    tile: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300',
+    edge: 'hover:from-emerald-400/50',
+  },
+};
+
 function StatCard({ label, value, icon: Icon, loading, accent, delay = 0 }) {
   return (
     <div
-      className="qz-rise rounded-2xl bg-gradient-to-br from-white/15 to-white/0 p-px"
+      className="db-rise rounded-2xl bg-gradient-to-br from-white/15 to-white/0 p-px"
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className={`${glass} relative h-full overflow-hidden rounded-2xl p-3.5 sm:p-5`}>
@@ -135,35 +204,32 @@ function StatCard({ label, value, icon: Icon, loading, accent, delay = 0 }) {
   );
 }
 
-const ACCENTS = {
-  cyan: {
-    glow: 'bg-cyan-400/30',
-    tile: 'border-cyan-400/20 bg-cyan-400/10 text-cyan-300',
-    edge: 'hover:from-cyan-400/50',
-  },
-  violet: {
-    glow: 'bg-violet-400/30',
-    tile: 'border-violet-400/20 bg-violet-400/10 text-violet-300',
-    edge: 'hover:from-violet-400/50',
-  },
-  amber: {
-    glow: 'bg-amber-400/25',
-    tile: 'border-amber-400/20 bg-amber-400/10 text-amber-300',
-    edge: 'hover:from-amber-400/50',
-  },
-  emerald: {
-    glow: 'bg-emerald-400/25',
-    tile: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300',
-    edge: 'hover:from-emerald-400/50',
-  },
-};
+function QuickAction({ to, icon: Icon, label, hint, accent, delay = 0 }) {
+  return (
+    <Link
+      to={to}
+      style={{ animationDelay: `${delay}ms` }}
+      className={`db-rise group rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px transition-all duration-300 hover:-translate-y-1 active:translate-y-0 ${accent.edge} ${focusRing}`}
+    >
+      <div className={`${glass} flex h-full flex-col gap-3 rounded-2xl p-4 transition-colors group-hover:bg-white/[0.07]`}>
+        <span className={`flex h-11 w-11 items-center justify-center rounded-xl border ${accent.tile}`}>
+          <Icon size={20} />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-white">{label}</p>
+          <p className="mt-0.5 text-xs text-slate-400">{hint}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 function ResourceLink({ to, icon: Icon, title, subtitle, accent, delay = 0 }) {
   return (
     <Link
       to={to}
       style={{ animationDelay: `${delay}ms` }}
-      className={`qz-rise group rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px transition-all duration-300 hover:-translate-y-1 ${accent.edge}`}
+      className={`db-rise group rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px transition-all duration-300 hover:-translate-y-1 ${accent.edge} ${focusRing}`}
     >
       <div className={`${glass} flex h-full items-center gap-4 rounded-2xl p-4 transition-colors group-hover:bg-white/[0.07]`}>
         <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${accent.tile}`}>
@@ -184,13 +250,43 @@ function ResourceLink({ to, icon: Icon, title, subtitle, accent, delay = 0 }) {
   );
 }
 
+function SectionHeader({ icon: Icon, title, subtitle, action }) {
+  return (
+    <div className="mb-4 flex items-end justify-between gap-3">
+      <div>
+        <div className="flex items-center gap-2">
+          {Icon && <Icon size={19} className="text-[#67E8F9]" />}
+          <h2 className="text-lg font-semibold text-white">{title}</h2>
+        </div>
+        {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function ViewAll({ to, children }) {
+  return (
+    <Link
+      to={to}
+      className={`group flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-[#67E8F9] transition-colors hover:bg-white/10 hover:text-white ${focusRing}`}
+    >
+      {children}
+      <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
 export default function Dashboard() {
   const { profile, user } = useAuth();
 
   const [stats, setStats] = useState(initialStats);
   const [subjects, setSubjects] = useState([]);
+  const [recentNotes, setRecentNotes] = useState([]);
+  const [recentAttempts, setRecentAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statsError, setStatsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -212,6 +308,8 @@ export default function Dashboard() {
           subjectsRes,
           quizzesRes,
           attemptsRes,
+          recentNotesRes,
+          quizTitlesRes,
         ] = await Promise.all([
           supabase
             .from('tutor_conversations')
@@ -241,7 +339,20 @@ export default function Dashboard() {
 
           supabase
             .from('study_quiz_attempts')
-            .select('score, total_questions')
+            .select('quiz_id, score, total_questions, completed_at')
+            .eq('user_id', user.id)
+            .order('completed_at', { ascending: false }),
+
+          supabase
+            .from('study_notes')
+            .select('id, title, content, updated_at')
+            .eq('user_id', user.id)
+            .order('updated_at', { ascending: false })
+            .limit(3),
+
+          supabase
+            .from('study_quizzes')
+            .select('id, title')
             .eq('user_id', user.id),
         ]);
 
@@ -254,6 +365,8 @@ export default function Dashboard() {
           subjectsRes.error,
           quizzesRes.error,
           attemptsRes.error,
+          recentNotesRes.error,
+          quizTitlesRes.error,
         ];
 
         setStatsError(errors.some(Boolean));
@@ -283,6 +396,19 @@ export default function Dashboard() {
         });
 
         setSubjects(subjectsRes.data || []);
+        setRecentNotes(recentNotesRes.data || []);
+
+        const titles = new Map((quizTitlesRes.data || []).map(quiz => [quiz.id, quiz.title]));
+
+        setRecentAttempts(
+          attempts.slice(0, 3).map(attempt => ({
+            ...attempt,
+            title: titles.get(attempt.quiz_id) || 'Quiz',
+            percent: Math.round(
+              (attempt.score / Math.max(attempt.total_questions || 1, 1)) * 100
+            ),
+          }))
+        );
       } catch (error) {
         console.error('Dashboard statistics error:', error);
 
@@ -297,55 +423,74 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, reloadKey]);
 
-  const studentName = profile?.full_name || 'Student';
+  const fullName = profile?.full_name || 'Student';
+  const firstName = fullName.split(' ')[0];
   const score = Math.min(stats.averageScore, 100);
 
   return (
-    <div className="qz-root relative min-h-screen overflow-x-hidden bg-[#060B16] text-white">
+    <div className="db-root relative min-h-screen overflow-x-hidden bg-[#060B16] text-white">
       <style>{styles}</style>
       <Backdrop />
 
       <main className="relative z-10 mx-auto w-full max-w-5xl space-y-9 px-4 py-6 pb-12 sm:px-6 sm:py-10">
 
-        {/* PAGE HEADER */}
-        <section className="qz-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-6 backdrop-blur-xl sm:p-9">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-cyan-400/30 to-violet-500/30 blur-3xl" />
+        {/* HERO */}
+        <section className="db-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-6 backdrop-blur-xl sm:p-9">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-[#22D3EE]/30 to-violet-500/30 blur-3xl" />
 
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-300">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#22D3EE]/20 bg-[#22D3EE]/10 px-3 py-1 text-xs font-medium text-[#67E8F9]">
                 <Sparkles size={13} />
-                Student overview
+                {todayLabel()}
               </p>
 
               <h1 className="mt-4 bg-gradient-to-b from-white via-white to-slate-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-5xl">
-                Welcome back, {studentName}
+                {greeting()}, {firstName}
               </h1>
 
-              <p className="mt-3 text-slate-300">
-                Your personal learning workspace.
+              <p className="mt-3 max-w-md text-slate-300">
+                Pick up where you left off, or start something new.
               </p>
             </div>
 
-            <div className="flex w-fit items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm text-slate-200">
-              <GraduationCap size={18} className="text-cyan-300" />
-              <span>My Learning</span>
+            <div className="flex flex-col gap-2.5 sm:items-end">
+              <Link
+                to="/tutor"
+                className={`inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 ${focusRing}`}
+              >
+                <Sparkles size={16} />
+                Ask the tutor
+              </Link>
+
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-400 sm:justify-end">
+                <GraduationCap size={15} className="text-[#67E8F9]" />
+                My Learning
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* QUICK ACTIONS */}
+        <section>
+          <SectionHeader title="Quick start" subtitle="Jump straight into studying." />
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <QuickAction to="/tutor" icon={BookOpen} label="Ask the tutor" hint="Get help on any topic" accent={ACCENTS.cyan} delay={40} />
+            <QuickAction to="/quizzes" icon={ClipboardList} label="Take a quiz" hint="Generate or practise" accent={ACCENTS.amber} delay={90} />
+            <QuickAction to="/notes" icon={Plus} label="Write a note" hint="Capture what you learn" accent={ACCENTS.violet} delay={140} />
+            <QuickAction to="/planner" icon={Target} label="Plan your study" hint="Organise your tasks" accent={ACCENTS.emerald} delay={190} />
           </div>
         </section>
 
         {/* LEARNING ACTIVITY */}
         <section>
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold text-white">
-              Learning activity
-            </h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Your recorded activity on PDT Study.
-            </p>
-          </div>
+          <SectionHeader
+            title="Learning activity"
+            subtitle="Your recorded activity on PDT Study."
+          />
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <StatCard
@@ -377,20 +522,32 @@ export default function Dashboard() {
           </div>
 
           {statsError && (
-            <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-300">
-              Some statistics could not be loaded. Please try again later.
-            </p>
+            <div
+              role="alert"
+              className="mt-3 flex flex-col gap-2.5 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3.5 py-3 text-xs text-amber-200 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>Some statistics could not be loaded.</span>
+              <button
+                type="button"
+                onClick={() => setReloadKey(key => key + 1)}
+                disabled={loading}
+                className={`inline-flex w-fit items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 font-semibold transition hover:bg-amber-400/20 disabled:opacity-50 ${focusRing}`}
+              >
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                Try again
+              </button>
+            </div>
           )}
         </section>
 
         {/* ACADEMIC PROGRESS */}
-        <section className="qz-rise rounded-3xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px" style={{ animationDelay: '200ms' }}>
+        <section className="db-rise rounded-3xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px" style={{ animationDelay: '200ms' }}>
           <div className={`${glass} rounded-3xl p-5 sm:p-7`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5">
                 <div className="relative">
-                  <div className="absolute inset-0 rounded-xl bg-cyan-400/40 blur-md" />
-                  <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500">
+                  <div className="absolute inset-0 rounded-xl bg-[#22D3EE]/40 blur-md" />
+                  <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-violet-500">
                     <ChartNoAxesColumnIncreasing size={20} className="text-white" />
                   </div>
                 </div>
@@ -407,7 +564,7 @@ export default function Dashboard() {
 
               <Link
                 to="/quizzes"
-                className="group flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-cyan-300 transition-colors hover:bg-white/10 hover:text-white"
+                className={`group flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-[#67E8F9] transition-colors hover:bg-white/10 hover:text-white ${focusRing}`}
               >
                 Quizzes
                 <ArrowUpRight size={14} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -451,7 +608,7 @@ export default function Dashboard() {
                   <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
                   {!loading && stats.attempts > 0 && (
                     <circle
-                      className="qz-ring"
+                      className="db-ring"
                       cx="60" cy="60" r="54" fill="none"
                       stroke="url(#dash-ring)"
                       strokeWidth="8"
@@ -499,7 +656,7 @@ export default function Dashboard() {
 
                     <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.07]">
                       <div
-                        className="qz-bar h-full rounded-full shadow-[0_0_14px_rgba(34,211,238,0.5)]"
+                        className="db-bar h-full rounded-full shadow-[0_0_14px_rgba(34,211,238,0.5)]"
                         style={{
                           width: `${score}%`,
                           background: 'linear-gradient(90deg, #22D3EE 0%, #3B82F6 55%, #A855F7 100%)',
@@ -519,30 +676,141 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* MY SUBJECTS */}
+        {/* RECENT ACTIVITY */}
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <LayoutGrid size={19} className="text-cyan-300" />
-                <h2 className="text-lg font-semibold text-white">
-                  My subjects
-                </h2>
+          <SectionHeader
+            icon={Clock}
+            title="Recent activity"
+            subtitle="Your latest notes and quiz results."
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
+
+            {/* Recent notes */}
+            <div className={`${glass} rounded-3xl p-4 sm:p-5`}>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-white">Latest notes</h3>
+                <ViewAll to="/notes">All notes</ViewAll>
               </div>
 
-              <p className="mt-1 text-sm text-slate-400">
-                Your learning areas.
-              </p>
+              {loading ? (
+                <div className="space-y-3" aria-busy="true">
+                  {[1, 2, 3].map(n => (
+                    <div key={n} className="flex items-center gap-3">
+                      <Skeleton className="h-10 w-10 shrink-0 !rounded-xl" />
+                      <div className="flex-1">
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="mt-2 h-3 w-1/3" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : recentNotes.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {recentNotes.map(note => (
+                    <li key={note.id}>
+                      <Link
+                        to="/notes"
+                        className={`group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.06] ${focusRing}`}
+                      >
+                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${ACCENTS.violet.tile}`}>
+                          <FileText size={17} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-white">
+                            {note.title || 'Untitled note'}
+                          </span>
+                          <span className="block truncate text-xs text-slate-400">
+                            {timeAgo(note.updated_at)}
+                            {note.content ? ` · ${note.content.replace(/\s+/g, ' ').slice(0, 40)}` : ''}
+                          </span>
+                        </span>
+                        <ChevronRight size={16} className="text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center">
+                  <p className="text-sm text-slate-300">No notes yet.</p>
+                  <Link
+                    to="/notes"
+                    className={`mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#67E8F9] hover:text-white ${focusRing}`}
+                  >
+                    <Plus size={15} /> Write your first note
+                  </Link>
+                </div>
+              )}
             </div>
 
-            <Link
-              to="/subjects"
-              className="group flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-cyan-300 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              View all
-              <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            {/* Recent quiz attempts */}
+            <div className={`${glass} rounded-3xl p-4 sm:p-5`}>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-white">Latest quiz results</h3>
+                <ViewAll to="/quizzes">All quizzes</ViewAll>
+              </div>
+
+              {loading ? (
+                <div className="space-y-3" aria-busy="true">
+                  {[1, 2, 3].map(n => (
+                    <div key={n} className="flex items-center gap-3">
+                      <Skeleton className="h-10 w-10 shrink-0 !rounded-xl" />
+                      <div className="flex-1">
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="mt-2 h-3 w-1/3" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : recentAttempts.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {recentAttempts.map((attempt, i) => (
+                    <li key={`${attempt.quiz_id}-${attempt.completed_at}-${i}`}>
+                      <Link
+                        to="/quizzes"
+                        className={`group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.06] ${focusRing}`}
+                      >
+                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${ACCENTS.amber.tile}`}>
+                          <Trophy size={17} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-white">
+                            {attempt.title}
+                          </span>
+                          <span className="block truncate text-xs text-slate-400">
+                            {attempt.score} of {attempt.total_questions} correct · {timeAgo(attempt.completed_at)}
+                          </span>
+                        </span>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${scoreTone(attempt.percent)}`}>
+                          {attempt.percent}%
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center">
+                  <p className="text-sm text-slate-300">No quiz attempts yet.</p>
+                  <Link
+                    to="/quizzes"
+                    className={`mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#67E8F9] hover:text-white ${focusRing}`}
+                  >
+                    <Sparkles size={15} /> Take your first quiz
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
+        </section>
+
+        {/* MY SUBJECTS */}
+        <section>
+          <SectionHeader
+            icon={LayoutGrid}
+            title="My subjects"
+            subtitle="Your learning areas."
+            action={<ViewAll to="/subjects">View all</ViewAll>}
+          />
 
           {loading ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -569,7 +837,7 @@ export default function Dashboard() {
                     key={subject.id}
                     to={`/subjects/${subject.id}`}
                     style={{ animationDelay: `${i * 70}ms` }}
-                    className="qz-rise group relative overflow-hidden rounded-2xl border border-white/10 transition-all duration-300 hover:-translate-y-1 hover:border-white/25"
+                    className={`db-rise group relative overflow-hidden rounded-2xl border border-white/10 transition-all duration-300 hover:-translate-y-1 hover:border-white/25 ${focusRing}`}
                   >
                     <div
                       className="absolute -left-10 top-1/2 h-32 w-32 -translate-y-1/2 rounded-full opacity-30 blur-3xl transition-opacity group-hover:opacity-60"
@@ -607,8 +875,8 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="rounded-3xl border border-dashed border-white/20 bg-white/[0.03] px-5 py-12 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10">
-                <BookMarked size={25} strokeWidth={1.5} className="text-cyan-300" />
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#22D3EE]/20 bg-[#22D3EE]/10">
+                <BookMarked size={25} strokeWidth={1.5} className="text-[#67E8F9]" />
               </div>
 
               <h3 className="mt-4 text-base font-semibold text-white">
@@ -621,7 +889,7 @@ export default function Dashboard() {
 
               <Link
                 to="/subjects"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-500 to-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition-all hover:-translate-y-0.5 hover:shadow-cyan-400/40"
+                className={`mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 ${focusRing}`}
               >
                 Manage subjects
                 <ChevronRight size={15} />
@@ -632,15 +900,10 @@ export default function Dashboard() {
 
         {/* STUDY TOOLS */}
         <section>
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold text-white">
-              Study resources
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-400">
-              Your personal learning resources.
-            </p>
-          </div>
+          <SectionHeader
+            title="Study resources"
+            subtitle="Your personal learning resources."
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ResourceLink
