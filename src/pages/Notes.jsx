@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Search,
@@ -11,6 +11,10 @@ import {
   ArrowLeft,
   NotebookPen,
   AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Info,
+  Clock,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -24,9 +28,11 @@ const inputStyle =
   'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-all focus:border-[#22D3EE]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#22D3EE]/10 disabled:opacity-50 [color-scheme:dark]';
 
 const btnPrimary =
-  'nt-shine relative overflow-hidden bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-[#22D3EE]/20 transition-all hover:shadow-[#22D3EE]/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0';
+  'nt-shine relative overflow-hidden bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-[#22D3EE]/20 transition-all hover:shadow-[#22D3EE]/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22D3EE]/30';
 
 const optionClass = 'bg-[#0B1220] text-white';
+
+const TOAST_MS = 4000;
 
 // Each subject gets a consistent accent colour on its note cards
 const ACCENTS = [
@@ -59,10 +65,14 @@ const styles = `
 @keyframes nt-pop { from { opacity: 0; transform: scale(.97) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes nt-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes nt-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes nt-toast-in { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes nt-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .nt-orb { animation: nt-float 14s ease-in-out infinite; }
 .nt-rise { animation: nt-rise .55s cubic-bezier(.2,.7,.2,1) both; }
 .nt-pop { animation: nt-pop .3s cubic-bezier(.2,.7,.2,1) both; }
 .nt-fade { animation: nt-fade .25s ease both; }
+.nt-toast { animation: nt-toast-in .35s cubic-bezier(.2,.7,.2,1) both; }
+.nt-toast-bar { transform-origin: left; animation: nt-toast-bar ${TOAST_MS}ms linear forwards; }
 .nt-skel {
   background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 75%);
   background-size: 200% 100%;
@@ -72,16 +82,21 @@ const styles = `
   content: ''; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent);
   transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
+  pointer-events: none;
 }
 .nt-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
 .nt-card:hover .nt-card-glow { opacity: 1; }
-.nt-scroll::-webkit-scrollbar { width: 8px; }
+.nt-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 .nt-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+.nt-chips { scrollbar-width: none; }
+.nt-chips::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .nt-orb, .nt-rise, .nt-pop, .nt-fade, .nt-skel { animation: none !important; }
+  .nt-orb, .nt-rise, .nt-pop, .nt-fade, .nt-skel, .nt-toast, .nt-toast-bar { animation: none !important; }
   .nt-shine::before { transition: none; }
 }
 `;
+
+/* ---------- small building blocks ---------- */
 
 function Backdrop() {
   return (
@@ -117,6 +132,139 @@ function NoteSkeleton() {
   );
 }
 
+const toastTone = {
+  success: { icon: CheckCircle2, color: 'text-emerald-400', bar: 'bg-emerald-400', ring: 'border-emerald-400/30' },
+  error: { icon: XCircle, color: 'text-rose-400', bar: 'bg-rose-400', ring: 'border-rose-400/30' },
+  info: { icon: Info, color: 'text-[#67E8F9]', bar: 'bg-[#22D3EE]', ring: 'border-[#22D3EE]/30' },
+};
+
+function ToastStack({ toasts, onDismiss }) {
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 top-4 z-[130] flex flex-col gap-3 sm:inset-x-auto sm:right-5 sm:top-5 sm:w-96"
+    >
+      {toasts.map((toast) => {
+        const tone = toastTone[toast.type] || toastTone.info;
+        const Icon = tone.icon;
+
+        return (
+          <div
+            key={toast.id}
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            className={`nt-toast pointer-events-auto relative overflow-hidden rounded-2xl border bg-[#0B1220]/95 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${tone.ring}`}
+          >
+            <div className="flex items-start gap-3 p-4 pr-3">
+              <Icon size={20} className={`mt-0.5 shrink-0 ${tone.color}`} />
+              <p className="min-w-0 flex-1 break-words text-sm leading-relaxed text-slate-100">
+                {toast.message}
+              </p>
+              <button
+                onClick={() => onDismiss(toast.id)}
+                aria-label="Dismiss notification"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="h-0.5 bg-white/5">
+              <div className={`nt-toast-bar h-full ${tone.bar}`} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConfirmModal({ config, busy, onCancel, onConfirm }) {
+  const cancelRef = useRef(null);
+
+  useEffect(() => {
+    if (!config) return;
+    cancelRef.current?.focus();
+
+    function onKey(event) {
+      if (event.key === 'Escape' && !busy) {
+        event.stopPropagation();
+        onCancel();
+      }
+    }
+
+    // capture phase so Escape closes this dialog before the editor sees it
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [config, busy, onCancel]);
+
+  if (!config) return null;
+
+  const danger = config.tone === 'danger';
+
+  return (
+    <div
+      className="nt-fade fixed inset-0 z-[120] flex items-end justify-center bg-[#02050B]/80 backdrop-blur-md sm:items-center sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onCancel();
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="nt-confirm-title"
+        aria-describedby="nt-confirm-text"
+        className={`${glass} nt-pop w-full max-w-md rounded-t-3xl bg-[#0B1220]/95 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-7`}
+      >
+        <div className="flex items-start gap-4">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+              danger
+                ? 'border-rose-400/25 bg-rose-400/10 text-rose-400'
+                : 'border-[#22D3EE]/25 bg-[#22D3EE]/10 text-[#67E8F9]'
+            }`}
+          >
+            {danger ? <Trash2 size={22} /> : <AlertCircle size={22} />}
+          </div>
+          <div className="min-w-0">
+            <h2 id="nt-confirm-title" className="text-lg font-bold text-white">
+              {config.title}
+            </h2>
+            <p id="nt-confirm-text" className="mt-2 break-words text-sm leading-relaxed text-slate-300">
+              {config.message}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            ref={cancelRef}
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className="rounded-xl border border-white/10 bg-white/[0.05] px-5 py-3 text-sm font-semibold text-white transition-all hover:border-white/20 hover:bg-white/10 disabled:opacity-50"
+          >
+            {config.cancelLabel || 'Cancel'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 ${
+              danger
+                ? 'bg-gradient-to-r from-rose-500 to-red-600 shadow-rose-500/20 hover:shadow-rose-500/40'
+                : 'bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 shadow-[#22D3EE]/20 hover:shadow-[#22D3EE]/40'
+            }`}
+          >
+            {busy && <Loader2 size={16} className="animate-spin" />}
+            {config.confirmLabel || 'Confirm'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const emptyDraft = { title: '', content: '', subjectId: '', topicId: '' };
+
 export default function Notes() {
   const { user } = useAuth();
 
@@ -129,6 +277,8 @@ export default function Notes() {
   const [content, setContent] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
+  // What the editor looked like when it was opened or last saved, used to detect unsaved changes
+  const [baseline, setBaseline] = useState(emptyDraft);
 
   const [search, setSearch] = useState('');
   const [filterSubject, setFilterSubject] = useState('all');
@@ -137,6 +287,38 @@ export default function Notes() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [showEditor, setShowEditor] = useState(false);
+
+  const [toasts, setToasts] = useState([]);
+  const [confirm, setConfirm] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((previous) => previous.filter((toast) => toast.id !== id));
+  }, []);
+
+  const notify = useCallback(
+    (type, message) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((previous) => [...previous.slice(-3), { id, type, message }]);
+      setTimeout(() => dismissToast(id), TOAST_MS);
+    },
+    [dismissToast]
+  );
+
+  const closeConfirm = useCallback(() => setConfirm(null), []);
+
+  async function runConfirm() {
+    if (!confirm) return;
+
+    setConfirmBusy(true);
+
+    try {
+      await confirm.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirm(null);
+    }
+  }
 
   useEffect(() => {
     if (user) loadData();
@@ -179,21 +361,46 @@ export default function Notes() {
   }
 
   const filteredNotes = useMemo(() => {
+    const query = search.toLowerCase();
+
     return notes.filter((note) => {
       const matchesSearch =
-        (note.title || '').toLowerCase().includes(search.toLowerCase()) ||
-        (note.content || '').toLowerCase().includes(search.toLowerCase());
+        (note.title || '').toLowerCase().includes(query) ||
+        (note.content || '').toLowerCase().includes(query);
 
+      // "general" = notes that have no subject
       const matchesSubject =
-        filterSubject === 'all' || note.subject_id === filterSubject;
+        filterSubject === 'all' ||
+        (filterSubject === 'general'
+          ? !note.subject_id
+          : note.subject_id === filterSubject);
 
       return matchesSearch && matchesSubject;
     });
   }, [notes, search, filterSubject]);
 
+  // Number of notes per filter chip
+  const counts = useMemo(() => {
+    const result = { all: notes.length, general: 0 };
+
+    notes.forEach((note) => {
+      if (!note.subject_id) result.general += 1;
+      else result[note.subject_id] = (result[note.subject_id] || 0) + 1;
+    });
+
+    return result;
+  }, [notes]);
+
   const availableTopics = topics.filter(
     (topic) => topic.subject_id === subjectId
   );
+
+  const dirty =
+    showEditor &&
+    (title !== baseline.title ||
+      content !== baseline.content ||
+      subjectId !== baseline.subjectId ||
+      topicId !== baseline.topicId);
 
   function createNote() {
     setSelectedNote(null);
@@ -201,16 +408,25 @@ export default function Notes() {
     setContent('');
     setSubjectId('');
     setTopicId('');
+    setBaseline(emptyDraft);
     setError('');
     setShowEditor(true);
   }
 
   function openNote(note) {
+    const draft = {
+      title: note.title || '',
+      content: note.content || '',
+      subjectId: note.subject_id || '',
+      topicId: note.topic_id || '',
+    };
+
     setSelectedNote(note);
-    setTitle(note.title || '');
-    setContent(note.content || '');
-    setSubjectId(note.subject_id || '');
-    setTopicId(note.topic_id || '');
+    setTitle(draft.title);
+    setContent(draft.content);
+    setSubjectId(draft.subjectId);
+    setTopicId(draft.topicId);
+    setBaseline(draft);
     setError('');
     setShowEditor(true);
   }
@@ -221,14 +437,35 @@ export default function Notes() {
     setError('');
   }
 
-  async function saveNote() {
+  // Asks first if there is something that has not been saved
+  function requestClose() {
+    if (saving || deleting) return;
+
+    if (!dirty) {
+      closeEditor();
+      return;
+    }
+
+    setConfirm({
+      tone: 'danger',
+      title: 'Discard your changes?',
+      message: 'This note has changes that have not been saved. If you leave now they will be lost.',
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      onConfirm: () => closeEditor(),
+    });
+  }
+
+  // keepOpen = true is used by Ctrl+S / Cmd+S so you can keep writing
+  async function saveNote(keepOpen = false) {
+    if (saving || deleting) return;
+
     if (!title.trim() && !content.trim()) {
-      setError('Write something before saving your note.');
+      notify('error', 'Write something before saving your note.');
       return;
     }
 
     setSaving(true);
-    setError('');
 
     const payload = {
       user_id: user.id,
@@ -258,7 +495,7 @@ export default function Notes() {
     }
 
     if (result.error) {
-      setError(result.error.message);
+      notify('error', result.error.message);
       setSaving(false);
       return;
     }
@@ -272,21 +509,34 @@ export default function Notes() {
 
     setSelectedNote(savedNote);
     setTitle(savedNote.title);
+    setBaseline({
+      title: savedNote.title,
+      content,
+      subjectId,
+      topicId,
+    });
     setSaving(false);
-    setShowEditor(false);
+    notify('success', 'Note saved.');
+
+    if (!keepOpen) setShowEditor(false);
+  }
+
+  function requestDelete() {
+    if (!selectedNote) return;
+
+    setConfirm({
+      tone: 'danger',
+      title: 'Delete this note?',
+      message: `"${selectedNote.title || 'Untitled note'}" will be permanently deleted. This can't be undone.`,
+      confirmLabel: 'Delete note',
+      onConfirm: deleteNote,
+    });
   }
 
   async function deleteNote() {
     if (!selectedNote) return;
 
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this note?'
-    );
-
-    if (!confirmed) return;
-
     setDeleting(true);
-    setError('');
 
     const { error: deleteError } = await supabase
       .from('study_notes')
@@ -295,7 +545,7 @@ export default function Notes() {
       .eq('user_id', user.id);
 
     if (deleteError) {
-      setError(deleteError.message);
+      notify('error', deleteError.message);
       setDeleting(false);
       return;
     }
@@ -306,7 +556,41 @@ export default function Notes() {
 
     setDeleting(false);
     closeEditor();
+    notify('success', 'Note deleted.');
   }
+
+  // Latest handlers for the keyboard shortcuts, without re-attaching the listener on every keystroke
+  const keyHandler = useRef(null);
+
+  keyHandler.current = (event) => {
+    if (confirm) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      requestClose();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      saveNote(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!showEditor) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event) => keyHandler.current?.(event);
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showEditor]);
 
   function getSubjectName(id) {
     return subjects.find((subject) => subject.id === id)?.name || 'General';
@@ -332,13 +616,51 @@ export default function Notes() {
     });
   }
 
-  const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
+  function wordsIn(text) {
+    return String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  const wordCount = wordsIn(content);
   const filtering = search || filterSubject !== 'all';
+
+  const chips = [
+    { id: 'all', label: 'All notes', count: counts.all },
+    { id: 'general', label: 'General', count: counts.general },
+    ...subjects.map((subject) => ({
+      id: subject.id,
+      label: subject.name,
+      count: counts[subject.id] || 0,
+    })),
+  ];
+
+  const statusLabel = saving
+    ? 'Saving...'
+    : dirty
+      ? 'Unsaved changes'
+      : selectedNote
+        ? 'All changes saved'
+        : 'New note';
+
+  const statusDot = saving
+    ? 'bg-[#22D3EE] animate-pulse'
+    : dirty
+      ? 'bg-amber-400'
+      : selectedNote
+        ? 'bg-emerald-400'
+        : 'bg-slate-500';
 
   return (
     <div className="nt-root relative min-h-screen overflow-x-hidden bg-[#060B16] text-white">
       <style>{styles}</style>
       <Backdrop />
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <ConfirmModal
+        config={confirm}
+        busy={confirmBusy}
+        onCancel={closeConfirm}
+        onConfirm={runConfirm}
+      />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:px-8">
 
@@ -376,7 +698,7 @@ export default function Notes() {
         )}
 
         {/* TOOLBAR */}
-        <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_230px]">
+        <div className="mb-5">
           <div className="relative">
             <Search
               size={18}
@@ -399,19 +721,39 @@ export default function Notes() {
             )}
           </div>
 
-          <select
-            value={filterSubject}
-            onChange={(event) => setFilterSubject(event.target.value)}
-            className={`${inputStyle} h-12 rounded-full px-5`}
+          {/* Subject filter chips */}
+          <div
+            role="tablist"
+            aria-label="Filter notes by subject"
+            className="nt-chips -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
           >
-            <option className={optionClass} value="all">All subjects</option>
-            <option className={optionClass} value="">General notes</option>
-            {subjects.map((subject) => (
-              <option className={optionClass} key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
+            {chips.map((chip) => {
+              const active = filterSubject === chip.id;
+
+              return (
+                <button
+                  key={chip.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilterSubject(chip.id)}
+                  className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                    active
+                      ? 'border-transparent bg-gradient-to-r from-[#22D3EE] to-sky-500 text-[#04101A] shadow-lg shadow-[#22D3EE]/20'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+                  }`}
+                >
+                  {chip.label}
+                  <span
+                    className={`rounded-full px-1.5 text-xs tabular-nums ${
+                      active ? 'bg-black/15' : 'bg-white/10 text-slate-400'
+                    }`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="mb-4 flex items-center justify-between">
@@ -468,15 +810,16 @@ export default function Notes() {
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {filteredNotes.map((note, i) => {
               const accent = accentFor(note.subject_id);
+              const words = wordsIn(note.content);
 
               return (
                 <button
                   key={note.id}
                   onClick={() => openNote(note)}
                   style={{ animationDelay: `${Math.min(i, 8) * 55}ms` }}
-                  className={`nt-card nt-rise group relative min-h-[210px] rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px text-left transition-all duration-300 hover:-translate-y-1 ${accent.edge}`}
+                  className={`nt-card nt-rise group relative min-h-[210px] rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px text-left transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22D3EE]/30 ${accent.edge}`}
                 >
-                  <div className={`nt-card-glow pointer-events-none absolute -inset-1 -z-10 rounded-3xl opacity-0 blur-2xl transition-opacity duration-300 ${accent.glow}`} style={{ opacity: 0 }} />
+                  <div className={`nt-card-glow pointer-events-none absolute -inset-1 -z-10 rounded-3xl opacity-0 blur-2xl transition-opacity duration-300 ${accent.glow}`} />
 
                   <div className={`${glass} flex h-full min-h-[208px] flex-col rounded-2xl p-5 transition-colors group-hover:bg-white/[0.07]`}>
                     <div className="mb-4 flex items-start justify-between">
@@ -508,6 +851,13 @@ export default function Notes() {
                           {getTopicName(note.topic_id)}
                         </span>
                       )}
+
+                      {words > 0 && (
+                        <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-slate-400">
+                          <Clock size={12} />
+                          {Math.max(1, Math.ceil(words / 200))} min read
+                        </span>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -517,38 +867,48 @@ export default function Notes() {
         )}
       </div>
 
-      {/* EDITOR */}
+      {/* EDITOR
+          z-[70] keeps it above the mobile bottom navigation, and 100dvh keeps the footer
+          (with the Save button) above the phone browser's address bar. */}
       {showEditor && (
-        <div className="nt-fade fixed inset-0 z-50 flex items-center justify-center bg-[#02050B]/80 p-0 backdrop-blur-md sm:p-5">
-          <div className="nt-pop flex h-full w-full max-w-4xl flex-col overflow-hidden bg-[#0B1220]/95 shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:h-[90vh] sm:rounded-3xl sm:border sm:border-white/10">
+        <div className="nt-fade fixed inset-0 z-[70] flex items-center justify-center bg-[#02050B]/80 p-0 backdrop-blur-md sm:p-5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedNote ? 'Edit note' : 'New note'}
+            className="nt-pop flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-[#0B1220] shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:h-[90vh] sm:rounded-3xl sm:border sm:border-white/10"
+          >
 
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4 sm:px-6">
-              <div className="flex items-center gap-3">
+            {/* Header: Save is always reachable here too */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <button
-                  onClick={closeEditor}
+                  onClick={requestClose}
                   className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Close editor"
+                  aria-label="Back to notes"
                 >
                   <ArrowLeft size={19} />
                 </button>
 
-                <div>
-                  <h2 className="font-semibold text-white">
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold text-white">
                     {selectedNote ? 'Edit note' : 'New note'}
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    Your personal study notebook
+                  <p className="flex items-center gap-1.5 text-xs text-slate-400" aria-live="polite">
+                    <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
+                    {statusLabel}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {selectedNote && (
                   <button
-                    onClick={deleteNote}
-                    disabled={deleting}
+                    onClick={requestDelete}
+                    disabled={deleting || saving}
                     className="rounded-xl p-2.5 text-rose-400 transition hover:bg-rose-500/10 disabled:opacity-50"
                     aria-label="Delete note"
+                    title="Delete note"
                   >
                     {deleting ? (
                       <Loader2 size={19} className="animate-spin" />
@@ -559,7 +919,21 @@ export default function Notes() {
                 )}
 
                 <button
-                  onClick={closeEditor}
+                  onClick={() => saveNote(false)}
+                  disabled={saving || deleting}
+                  className={`${btnPrimary} flex items-center gap-2 px-4 py-2.5 text-sm`}
+                  title="Save note (Ctrl+S saves and keeps writing)"
+                >
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Save size={16} />
+                  )}
+                  Save
+                </button>
+
+                <button
+                  onClick={requestClose}
                   className="hidden rounded-xl p-2.5 text-slate-300 transition hover:bg-white/10 hover:text-white sm:block"
                   aria-label="Close"
                 >
@@ -568,7 +942,7 @@ export default function Notes() {
               </div>
             </div>
 
-            <div className="grid gap-3 border-b border-white/10 p-4 sm:grid-cols-2 sm:px-6">
+            <div className="grid shrink-0 gap-3 border-b border-white/10 p-4 sm:grid-cols-2 sm:px-6">
               <select
                 value={subjectId}
                 onChange={(event) => {
@@ -600,7 +974,7 @@ export default function Notes() {
               </select>
             </div>
 
-            <div className="nt-scroll flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-7">
+            <div className="nt-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-7">
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
@@ -612,34 +986,35 @@ export default function Notes() {
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 placeholder="Start writing your study notes..."
-                className="min-h-[350px] w-full resize-none bg-transparent text-base leading-8 text-slate-200 outline-none placeholder:text-slate-600"
+                className="min-h-[50vh] w-full resize-none bg-transparent text-base leading-8 text-slate-200 outline-none placeholder:text-slate-600"
               />
             </div>
 
-            {error && (
-              <div className="nt-pop mx-4 mb-3 flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3.5 text-sm text-rose-200 sm:mx-6">
-                <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-400" />
-                {error}
+            {/* Footer: always visible, never covered by the mobile navigation */}
+            <div className="shrink-0 border-t border-white/10 bg-[#0B1220] px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] sm:px-6 sm:py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="w-fit rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
+                    {wordCount} {wordCount === 1 ? 'word' : 'words'}
+                  </span>
+                  <span className="hidden text-xs text-slate-500 lg:inline">
+                    Tip: press Ctrl+S to save and keep writing
+                  </span>
+                </div>
+
+                <button
+                  onClick={() => saveNote(false)}
+                  disabled={saving || deleting}
+                  className={`${btnPrimary} flex shrink-0 items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8`}
+                >
+                  {saving ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : (
+                    <Save size={17} />
+                  )}
+                  {saving ? 'Saving...' : 'Save note'}
+                </button>
               </div>
-            )}
-
-            <div className="flex shrink-0 items-center justify-between border-t border-white/10 bg-black/20 px-4 py-4 sm:px-6">
-              <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
-                {wordCount} {wordCount === 1 ? 'word' : 'words'}
-              </span>
-
-              <button
-                onClick={saveNote}
-                disabled={saving || deleting}
-                className={`${btnPrimary} flex items-center gap-2 px-6 py-3 text-sm`}
-              >
-                {saving ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <Save size={17} />
-                )}
-                {saving ? 'Saving...' : 'Save note'}
-              </button>
             </div>
           </div>
         </div>
