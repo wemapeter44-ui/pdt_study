@@ -1145,7 +1145,8 @@ export async function generateQuiz({
   subject = '',
   difficulty = 'Medium',
   questionCount = 10,
-  questionType = 'Multiple choice'
+  questionType = 'Multiple choice',
+  onProgress // optional: ({ phase, collected, total }) => void, used for the progress bar
 }) {
   ensureConfig();
 
@@ -1184,14 +1185,30 @@ export async function generateQuiz({
   // SPEED: no extra "+1" question per part any more; the top-up below covers any gaps.
   const sizes = splitCount(count);
 
-  const first = await runPool(
-    sizes.map((size, partIndex) => () =>
-      requestQuestions({ ...details, n: size, partIndex, parts: sizes.length })
-    ),
+  // Tells the page how many questions are ready so far (drives the progress bar)
+  const report = (phase) => {
+    try {
+      onProgress?.({ phase, collected: Math.min(collector.size, count), total: count });
+    } catch {
+      /* the progress display must never break generation */
+    }
+  };
+
+  report('writing');
+
+  await runPool(
+    sizes.map((size, partIndex) => async () => {
+      try {
+        const value = await requestQuestions({ ...details, n: size, partIndex, parts: sizes.length });
+        take({ status: 'fulfilled', value });
+      } catch (reason) {
+        take({ status: 'rejected', reason });
+      } finally {
+        report('writing');
+      }
+    }),
     QUIZ.concurrency
   );
-
-  first.forEach(take);
 
   // Top-up: if some parts failed or came back short, ask again for just what is missing.
   // A wrong key or empty account cannot be fixed by asking again, so stop straight away.
@@ -1199,6 +1216,8 @@ export async function generateQuiz({
     if (firstError?.fatal) break;
 
     const missing = count - collector.size;
+
+    report('topup');
 
     try {
       const outcome = await requestQuestions({
@@ -1211,6 +1230,8 @@ export async function generateQuiz({
     } catch (error) {
       take({ status: 'rejected', reason: error });
     }
+
+    report('topup');
   }
 
   // A shorter quiz is still useful; an empty or tiny one is not
@@ -1219,6 +1240,8 @@ export async function generateQuiz({
   if (collector.size < minimum) {
     throw firstError || new Error('The AI could not produce enough valid questions. Please try again.');
   }
+
+  report('finishing');
 
   return {
     title: titles.find(Boolean) || `${details.topic} Quiz`,

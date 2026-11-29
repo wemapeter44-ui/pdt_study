@@ -281,6 +281,9 @@ export default function Quizzes() {
   const [questionCount, setQuestionCount] = useState('10');
   const [questionType, setQuestionType] = useState('Multiple choice');
   const [generating, setGenerating] = useState(false);
+  const [genTarget, setGenTarget] = useState(0); // real progress reported by the AI service
+  const [genShown, setGenShown] = useState(0); // smoothed value shown in the bar
+  const [genStage, setGenStage] = useState('');
 
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [quizQuestions, setQuizQuestions] = useState([]);
@@ -346,6 +349,23 @@ export default function Quizzes() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeQuiz, finished, confirm, quizQuestions, current]);
 
+  /* progress bar: glides toward the real value, and creeps slowly while waiting so it never looks stuck */
+  useEffect(() => {
+    if (!generating) return;
+
+    const id = setInterval(() => {
+      setGenShown(prev => {
+        if (prev >= 100) return 100;
+        if (prev < genTarget) return Math.min(100, prev + Math.max(1, (genTarget - prev) * 0.25));
+
+        const ceiling = genTarget >= 92 ? 99 : Math.min(genTarget + 20, 90);
+        return prev < ceiling ? prev + Math.max(0.05, (ceiling - prev) * 0.04) : prev;
+      });
+    }, 250);
+
+    return () => clearInterval(id);
+  }, [generating, genTarget]);
+
   async function loadData() {
     setLoading(true);
 
@@ -392,6 +412,9 @@ export default function Quizzes() {
     setDifficulty('Medium');
     setQuestionCount('10');
     setQuestionType('Multiple choice');
+    setGenTarget(0);
+    setGenShown(0);
+    setGenStage('');
     setAiModal(true);
   }
 
@@ -404,6 +427,9 @@ export default function Quizzes() {
     if (!selectedTopic) return notify('error', 'Please select a topic.');
 
     setGenerating(true);
+    setGenTarget(4);
+    setGenShown(0);
+    setGenStage('Starting...');
     let createdQuizId = null;
 
     try {
@@ -412,7 +438,17 @@ export default function Quizzes() {
         subject: selectedSubject?.name || '',
         difficulty,
         questionCount: Number(questionCount),
-        questionType
+        questionType,
+        onProgress: ({ phase, collected, total }) => {
+          setGenStage(
+            phase === 'topup'
+              ? 'Filling in missing questions...'
+              : phase === 'finishing'
+                ? 'Checking your questions...'
+                : 'Writing your questions...'
+          );
+          setGenTarget(prev => Math.max(prev, 4 + Math.round((collected / Math.max(total, 1)) * 80)));
+        }
       });
 
       if (!generated.questions?.length) {
@@ -444,6 +480,9 @@ export default function Quizzes() {
         };
       });
 
+      setGenStage('Saving your quiz...');
+      setGenTarget(prev => Math.max(prev, 92));
+
       const { data: quiz, error: quizError } = await supabase
         .from('study_quizzes')
         .insert({
@@ -470,6 +509,10 @@ export default function Quizzes() {
         .insert(rows);
 
       if (questionError) throw questionError;
+
+      setGenStage('Done!');
+      setGenTarget(100);
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       setAiModal(false);
       await loadData();
@@ -1403,7 +1446,10 @@ export default function Quizzes() {
                   </button>
                 </div>
 
-                <div className="mt-7 space-y-4">
+                <fieldset
+                  disabled={generating}
+                  className="mt-7 space-y-4 border-0 p-0 m-0 min-w-0 transition-opacity disabled:opacity-60"
+                >
                   <div>
                     <label className="block text-xs font-medium text-slate-200 mb-2">Subject</label>
                     <select
@@ -1491,7 +1537,39 @@ export default function Quizzes() {
                       </select>
                     </div>
                   </div>
-                </div>
+                </fieldset>
+
+                {generating && (
+                  <div className="qz-fade mt-6" role="status" aria-live="polite">
+                    <div className="flex justify-between items-center text-xs mb-2">
+                      <span className="font-medium text-slate-200">{genStage || 'Starting...'}</span>
+                      <span className="font-semibold text-cyan-300 tabular-nums">
+                        {Math.round(genShown)}%
+                      </span>
+                    </div>
+
+                    <div
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(genShown)}
+                      className="w-full h-2.5 bg-white/[0.07] rounded-full overflow-hidden"
+                    >
+                      <div
+                        className="qz-shimmer relative h-full rounded-full overflow-hidden transition-[width] duration-300 ease-out shadow-[0_0_16px_rgba(34,211,238,0.5)]"
+                        style={{
+                          width: `${genShown}%`,
+                          minWidth: genShown > 0 ? '8px' : '0px',
+                          background: 'linear-gradient(90deg, #22D3EE 0%, #3B82F6 55%, #A855F7 100%)'
+                        }}
+                      />
+                    </div>
+
+                    <p className="text-xs text-slate-400 mt-3">
+                      This usually takes under a minute. Please keep this window open.
+                    </p>
+                  </div>
+                )}
 
                 <button
                   type="submit"
