@@ -99,10 +99,10 @@ const LIMITS = {
 };
 
 const QUIZ = {
-  attemptTimeoutMs: 45000,
-  deadlineMs: 110000, // one quiz never keeps the student waiting longer than this
-  batchSize: 6, // questions per request
-  concurrency: 3, // requests at the same time
+  attemptTimeoutMs: 30000, // SPEED: was 45000, so a stuck request is retried sooner
+  deadlineMs: 75000, // SPEED: was 110000, one quiz never keeps the student waiting longer than this
+  batchSize: 5, // SPEED: was 6, smaller parts finish faster
+  concurrency: 4, // SPEED: was 3, so up to 20 questions are requested all at once
   topUpRounds: 2, // extra requests to replace missing questions
   maxQuestions: 20,
   maxTokensOverride: Number(env.VITE_AI_QUIZ_MAX_TOKENS) || 0
@@ -371,7 +371,8 @@ async function getStudentContext() {
 }
 
 // Never wait long for the profile; the answer matters more
-const loadStudent = () => withTimeout(getStudentContext(), 800, {});
+// SPEED: was 800ms
+const loadStudent = () => withTimeout(getStudentContext(), 500, {});
 
 /* ================================================================== */
 /* 5. Transport: one request to one model                              */
@@ -614,7 +615,8 @@ async function askAI({ retries = 2, sweeps = 1, deadline, timeoutMessage, parse,
       if (error.fatal || !error.retryable) throw error;
 
       if (i < plan.length - 1) {
-        const wait = error.retryAfterMs ?? (error.status === 429 ? 800 * (i + 1) : 200);
+        // SPEED: shorter pauses between retries (was 800ms per attempt for 429, 200ms otherwise)
+        const wait = error.retryAfterMs ?? (error.status === 429 ? 600 * (i + 1) : 100);
         await sleep(Math.min(wait, 5000));
       }
     }
@@ -1049,6 +1051,7 @@ const QUIZ_ANGLES = [
   'common mistakes, exceptions and real-life situations'
 ];
 
+// SPEED: tighter prompt and shorter explanations (20 words max) mean less for the AI to write
 function buildQuizPrompt({ n, partIndex, parts, topic, subject, difficulty, isTrueFalse, levelLabel, avoid }) {
   const focus =
     parts > 1
@@ -1067,16 +1070,16 @@ ${focus}
 ${already}
 
 Rules:
-- Use accurate content that fits the Kenyan curriculum for this level. Do not invent facts.
-- Questions must be distinct, clear and answerable without images or diagrams.
+- Accurate content that fits the Kenyan curriculum for this level. Do not invent facts.
+- Distinct, clear questions answerable without images or diagrams.
 - ${
     isTrueFalse
       ? 'Each question is a statement. options must be exactly ["True","False"].'
-      : 'Each question has exactly 4 plausible options and only one is correct. Vary the position of the correct answer.'
+      : 'Exactly 4 short, plausible options with only one correct. Vary the position of the correct answer.'
   }
-- correctAnswer must be the exact text of the correct option.
-- explanation: one or two short sentences, at most 30 words.
-- Plain text only. No LaTeX and no Markdown.
+- correctAnswer is the exact text of the correct option.
+- explanation: one short sentence, at most 20 words.
+- Plain text only. No LaTeX, no Markdown. No thinking or commentary.
 - Easy = recall, Medium = understanding and application, Hard = analysis and multi-step thinking.
 
 Return only this JSON object:
@@ -1100,7 +1103,8 @@ function requestQuestions({ n, partIndex = 0, parts = 1, avoid = [], deadline, .
       }
     ],
     temperature: 0.3,
-    maxTokens: QUIZ.maxTokensOverride || Math.min(6000, n * 260 + 600),
+    // SPEED: a lower ceiling stops a model that rambles or over-thinks (was n * 260 + 600, max 6000)
+    maxTokens: QUIZ.maxTokensOverride || Math.min(4500, n * 230 + 500),
     timeoutMs: QUIZ.attemptTimeoutMs,
     json: true,
     parse: parseQuizPart,
@@ -1176,13 +1180,13 @@ export async function generateQuiz({
     }
   };
 
-  // Round 1: small parts, a few at a time. Small answers rarely get cut off or rate-limited.
+  // Round 1: small parts, all at the same time. Small answers rarely get cut off or rate-limited.
+  // SPEED: no extra "+1" question per part any more; the top-up below covers any gaps.
   const sizes = splitCount(count);
 
   const first = await runPool(
     sizes.map((size, partIndex) => () =>
-      // ask for one extra when split, to cover any duplicates that get removed
-      requestQuestions({ ...details, n: sizes.length > 1 ? size + 1 : size, partIndex, parts: sizes.length })
+      requestQuestions({ ...details, n: size, partIndex, parts: sizes.length })
     ),
     QUIZ.concurrency
   );
