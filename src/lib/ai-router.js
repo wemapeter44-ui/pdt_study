@@ -49,8 +49,8 @@ const PROVIDERS = {
   openrouter: {
     baseUrl: 'https://openrouter.ai/api/v1',
     format: 'openai',
-    defaultModel: 'nvidia/nemotron-3.5-super-vl:free',
-    fallbackModels: ['openrouter/free']
+    defaultModel: 'openrouter/free',
+    fallbackModels: ['baidu/ernie-5.5-flash-preview:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']
   },
   openai: { baseUrl: 'https://api.openai.com/v1', format: 'openai' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1', format: 'openai' },
@@ -76,7 +76,7 @@ const BASE_URL = String(env.VITE_AI_BASE_URL || PROVIDER.baseUrl || '').trim().r
 // The old OpenRouter variable name keeps working
 const API_KEY = env.VITE_AI_API_KEY || env.VITE_OPENROUTER_API_KEY;
 
-const PRIMARY_MODEL = String(env.VITE_AI_MODEL || PROVIDER.defaultModel || '').trim();
+const PRIMARY_MODEL = String(PROVIDER_NAME === 'openrouter' ? PROVIDER.defaultModel : (env.VITE_AI_MODEL || PROVIDER.defaultModel || '')).trim();
 
 const EXTRA_MODELS = String(env.VITE_AI_FALLBACK_MODELS ?? (PROVIDER.fallbackModels || []).join(','))
   .split(',')
