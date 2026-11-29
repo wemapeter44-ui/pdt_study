@@ -516,7 +516,16 @@ export default function Quizzes() {
 
       setAiModal(false);
       await loadData();
-      notify('success', 'Your AI quiz has been generated successfully!');
+      const wanted = Number(questionCount);
+
+      if (questionRows.length < wanted) {
+        notify(
+          'info',
+          `Generated ${questionRows.length} of ${wanted} questions. You can edit the quiz to add more.`
+        );
+      } else {
+        notify('success', 'Your AI quiz has been generated successfully!');
+      }
 
     } catch (error) {
       console.error('Quiz generation error:', error);

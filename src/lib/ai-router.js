@@ -100,10 +100,11 @@ const LIMITS = {
 
 const QUIZ = {
   attemptTimeoutMs: 30000, // SPEED: was 45000, so a stuck request is retried sooner
-  deadlineMs: 75000, // SPEED: was 110000, one quiz never keeps the student waiting longer than this
+  deadlineMs: 90000, // first round: one quiz never keeps the student waiting longer than this
+  topUpDeadlineMs: 45000, // the top-up gets its own fresh time budget so gaps can still be filled
   batchSize: 5, // SPEED: was 6, smaller parts finish faster
   concurrency: 4, // SPEED: was 3, so up to 20 questions are requested all at once
-  topUpRounds: 2, // extra requests to replace missing questions
+  topUpRounds: 3, // extra requests to replace missing questions
   maxQuestions: 20,
   maxTokensOverride: Number(env.VITE_AI_QUIZ_MAX_TOKENS) || 0
 };
@@ -1103,8 +1104,8 @@ function requestQuestions({ n, partIndex = 0, parts = 1, avoid = [], deadline, .
       }
     ],
     temperature: 0.3,
-    // SPEED: a lower ceiling stops a model that rambles or over-thinks (was n * 260 + 600, max 6000)
-    maxTokens: QUIZ.maxTokensOverride || Math.min(4500, n * 230 + 500),
+    // Roomy enough that answers are not cut off (cut-off answers are what lose questions)
+    maxTokens: QUIZ.maxTokensOverride || Math.min(6000, n * 300 + 800),
     timeoutMs: QUIZ.attemptTimeoutMs,
     json: true,
     parse: parseQuizPart,
@@ -1182,7 +1183,8 @@ export async function generateQuiz({
   };
 
   // Round 1: small parts, all at the same time. Small answers rarely get cut off or rate-limited.
-  // SPEED: no extra "+1" question per part any more; the top-up below covers any gaps.
+  // Each part asks for one extra question, so duplicates or unusable ones are replaced
+  // straight away. The surplus is trimmed at the end, so the student gets the exact count.
   const sizes = splitCount(count);
 
   // Tells the page how many questions are ready so far (drives the progress bar)
@@ -1199,7 +1201,7 @@ export async function generateQuiz({
   await runPool(
     sizes.map((size, partIndex) => async () => {
       try {
-        const value = await requestQuestions({ ...details, n: size, partIndex, parts: sizes.length });
+        const value = await requestQuestions({ ...details, n: size + 1, partIndex, parts: sizes.length });
         take({ status: 'fulfilled', value });
       } catch (reason) {
         take({ status: 'rejected', reason });
@@ -1222,8 +1224,9 @@ export async function generateQuiz({
     try {
       const outcome = await requestQuestions({
         ...details,
-        n: Math.min(missing + 1, 8),
-        avoid: collector.stems()
+        deadline: Date.now() + QUIZ.topUpDeadlineMs,
+        n: Math.min(missing + 2, 8),
+        avoid: collector.stems(20)
       });
 
       take({ status: 'fulfilled', value: outcome });
@@ -1235,7 +1238,7 @@ export async function generateQuiz({
   }
 
   // A shorter quiz is still useful; an empty or tiny one is not
-  const minimum = Math.min(count, Math.max(3, Math.ceil(count * 0.5)));
+  const minimum = Math.min(count, Math.max(3, Math.ceil(count * 0.7)));
 
   if (collector.size < minimum) {
     throw firstError || new Error('The AI could not produce enough valid questions. Please try again.');
