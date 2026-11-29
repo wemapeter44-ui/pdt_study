@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { generateQuiz } from '../lib/ai-router';
@@ -6,7 +6,8 @@ import {
   Plus, Search, Trash2, Pencil, X, Check,
   Play, ArrowLeft, ChevronRight, ChevronLeft, Trophy,
   BookOpen, RotateCcw, Sparkles, Loader2,
-  Clock, Target, FileQuestion, Flame
+  Clock, Target, FileQuestion, Flame,
+  CheckCircle2, XCircle, AlertTriangle, Info
 } from 'lucide-react';
 
 const emptyQuestion = () => ({
@@ -16,15 +17,17 @@ const emptyQuestion = () => ({
   explanation: ''
 });
 
+const TOAST_MS = 4500;
+
 /* ---------- design tokens ---------- */
 const glass =
   'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)] text-white';
 const inputStyle =
   'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-all focus:border-cyan-400/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-cyan-400/10 [color-scheme:dark]';
 const btnPrimary =
-  'relative overflow-hidden bg-gradient-to-r from-cyan-400 via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/20 transition-all hover:shadow-cyan-400/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-cyan-500/20';
+  'relative overflow-hidden bg-gradient-to-r from-cyan-400 via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/20 transition-all hover:shadow-cyan-400/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-cyan-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/30';
 const btnGhost =
-  'bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 text-white font-semibold rounded-xl transition-all';
+  'bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 text-white font-semibold rounded-xl transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/10';
 const optionClass = 'bg-[#0B1220] text-white';
 
 const RING = 339.292; // 2 * PI * 54
@@ -46,11 +49,17 @@ const styles = `
 @keyframes qz-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes qz-ring { from { stroke-dashoffset: ${RING}; } }
 @keyframes qz-shimmer { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+@keyframes qz-toast-in { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes qz-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes qz-skeleton { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
 .qz-orb { animation: qz-float 14s ease-in-out infinite; }
 .qz-rise { animation: qz-rise .55s cubic-bezier(.2,.7,.2,1) both; }
 .qz-pop { animation: qz-pop .3s cubic-bezier(.2,.7,.2,1) both; }
 .qz-fade { animation: qz-fade .25s ease both; }
 .qz-ring { animation: qz-ring 1.2s cubic-bezier(.2,.7,.2,1) both; }
+.qz-toast { animation: qz-toast-in .35s cubic-bezier(.2,.7,.2,1) both; }
+.qz-toast-bar { transform-origin: left; animation: qz-toast-bar ${TOAST_MS}ms linear forwards; }
+.qz-skeleton { animation: qz-skeleton 1.6s ease-in-out infinite; }
 .qz-shimmer::after {
   content: ''; position: absolute; inset: 0; width: 50%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
@@ -61,16 +70,18 @@ const styles = `
   content: ''; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent);
   transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
+  pointer-events: none;
 }
 .qz-btn-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
 .qz-scroll::-webkit-scrollbar { width: 8px; }
 .qz-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
-  .qz-orb, .qz-rise, .qz-pop, .qz-fade, .qz-ring, .qz-shimmer::after { animation: none !important; }
+  .qz-orb, .qz-rise, .qz-pop, .qz-fade, .qz-ring, .qz-toast, .qz-toast-bar, .qz-skeleton, .qz-shimmer::after { animation: none !important; }
   .qz-btn-shine::before { transition: none; }
 }
 `;
 
+/* ---------- small building blocks ---------- */
 function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -82,12 +93,163 @@ function Backdrop() {
   );
 }
 
-function Shell({ children }) {
+function Shell({ children, overlays }) {
   return (
     <div className="qz-root relative min-h-screen bg-[#060B16] text-white overflow-x-hidden">
       <style>{styles}</style>
       <Backdrop />
       <div className="relative z-10">{children}</div>
+      {overlays}
+    </div>
+  );
+}
+
+/* ---------- toasts ---------- */
+const toastTone = {
+  success: { icon: CheckCircle2, color: 'text-emerald-400', bar: 'bg-emerald-400', ring: 'border-emerald-400/30' },
+  error: { icon: XCircle, color: 'text-rose-400', bar: 'bg-rose-400', ring: 'border-rose-400/30' },
+  info: { icon: Info, color: 'text-cyan-300', bar: 'bg-cyan-300', ring: 'border-cyan-400/30' }
+};
+
+function ToastStack({ toasts, onDismiss }) {
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed z-[100] bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-auto sm:top-5 sm:right-5 sm:w-96 flex flex-col gap-3"
+    >
+      {toasts.map(t => {
+        const tone = toastTone[t.type] || toastTone.info;
+        const Icon = tone.icon;
+
+        return (
+          <div
+            key={t.id}
+            role={t.type === 'error' ? 'alert' : 'status'}
+            className={`qz-toast pointer-events-auto relative overflow-hidden rounded-2xl border ${tone.ring} bg-[#0B1220]/95 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.5)]`}
+          >
+            <div className="flex items-start gap-3 p-4 pr-3">
+              <Icon size={20} className={`${tone.color} shrink-0 mt-0.5`} />
+              <p className="text-sm text-slate-100 leading-relaxed flex-1 break-words">
+                {t.message}
+              </p>
+              <button
+                onClick={() => onDismiss(t.id)}
+                aria-label="Dismiss notification"
+                className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="h-0.5 bg-white/5">
+              <div className={`qz-toast-bar h-full ${tone.bar}`} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- confirm modal ---------- */
+function ConfirmModal({ config, busy, onCancel, onConfirm }) {
+  const cancelRef = useRef(null);
+
+  useEffect(() => {
+    if (!config) return;
+    cancelRef.current?.focus();
+
+    const onKey = e => {
+      if (e.key === 'Escape' && !busy) onCancel();
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [config, busy, onCancel]);
+
+  if (!config) return null;
+
+  const danger = config.tone === 'danger';
+
+  return (
+    <div
+      className="qz-fade fixed inset-0 z-[90] bg-[#02050B]/80 backdrop-blur-md p-4 flex items-center justify-center"
+      onMouseDown={e => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="qz-confirm-title"
+        aria-describedby="qz-confirm-text"
+        className={`${glass} qz-pop w-full max-w-md rounded-3xl p-6 sm:p-7 bg-[#0B1220]/95`}
+      >
+        <div className="flex items-start gap-4">
+          <div className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border ${
+            danger
+              ? 'bg-rose-400/10 border-rose-400/25 text-rose-400'
+              : 'bg-cyan-400/10 border-cyan-400/25 text-cyan-300'
+          }`}>
+            {danger ? <Trash2 size={22} /> : <AlertTriangle size={22} />}
+          </div>
+          <div className="min-w-0">
+            <h2 id="qz-confirm-title" className="text-lg font-bold text-white">
+              {config.title}
+            </h2>
+            <p id="qz-confirm-text" className="text-sm text-slate-300 mt-2 leading-relaxed break-words">
+              {config.message}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-7">
+          <button
+            ref={cancelRef}
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className={`${btnGhost} px-5 py-3 text-sm disabled:opacity-50`}
+          >
+            {config.cancelLabel || 'Cancel'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className={
+              danger
+                ? 'px-5 py-3 text-sm rounded-xl font-semibold text-white bg-gradient-to-r from-rose-500 to-red-600 shadow-lg shadow-rose-500/20 hover:shadow-rose-500/40 hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-400/30'
+                : `${btnPrimary} px-5 py-3 text-sm flex items-center justify-center gap-2`
+            }
+          >
+            {busy && <Loader2 size={16} className="animate-spin" />}
+            {config.confirmLabel || 'Confirm'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- loading skeleton ---------- */
+function LibrarySkeleton() {
+  return (
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
+      <div className="max-w-6xl mx-auto">
+        <div className="qz-skeleton h-6 w-32 rounded-full bg-white/10 mb-4" />
+        <div className="qz-skeleton h-12 w-72 rounded-xl bg-white/10 mb-3" />
+        <div className="qz-skeleton h-4 w-64 rounded bg-white/10 mb-10" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="qz-skeleton h-28 rounded-2xl bg-white/[0.06] border border-white/10" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} className="qz-skeleton h-56 rounded-2xl bg-white/[0.06] border border-white/10" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -101,6 +263,7 @@ export default function Quizzes() {
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
 
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -125,10 +288,63 @@ export default function Quizzes() {
   const [answers, setAnswers] = useState({});
   const [finished, setFinished] = useState(false);
   const [result, setResult] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  /* toast + confirm state */
+  const [toasts, setToasts] = useState([]);
+  const [confirm, setConfirm] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const dismissToast = useCallback(id => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const notify = useCallback((type, message) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts(prev => [...prev.slice(-3), { id, type, message }]);
+    setTimeout(() => dismissToast(id), TOAST_MS);
+  }, [dismissToast]);
+
+  const closeConfirm = useCallback(() => setConfirm(null), []);
+
+  async function runConfirm() {
+    if (!confirm) return;
+    setConfirmBusy(true);
+    try {
+      await confirm.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirm(null);
+    }
+  }
 
   useEffect(() => {
     if (user) loadData();
   }, [user]);
+
+  /* keyboard shortcuts during a quiz: 1-9 pick option, arrows move */
+  useEffect(() => {
+    if (!activeQuiz || finished || confirm) return;
+
+    const onKey = e => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'ArrowRight') {
+        setCurrent(c => Math.min(c + 1, quizQuestions.length - 1));
+      } else if (e.key === 'ArrowLeft') {
+        setCurrent(c => Math.max(c - 1, 0));
+      } else if (/^[1-9]$/.test(e.key)) {
+        const option = quizQuestions[current]?.options?.[Number(e.key) - 1];
+        if (option !== undefined) {
+          setAnswers(prev => ({ ...prev, [current]: option }));
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeQuiz, finished, confirm, quizQuestions, current]);
 
   async function loadData() {
     setLoading(true);
@@ -148,6 +364,10 @@ export default function Quizzes() {
     if (s.error) console.error(s.error);
     if (t.error) console.error(t.error);
     if (a.error) console.error(a.error);
+
+    if (q.error || s.error || t.error || a.error) {
+      notify('error', 'Some of your data could not be loaded. Refresh to try again.');
+    }
 
     setQuizzes(q.data || []);
     setSubjects(s.data || []);
@@ -181,7 +401,7 @@ export default function Quizzes() {
     const selectedTopic = topics.find(t => t.id === aiTopicId);
     const selectedSubject = subjects.find(s => s.id === aiSubjectId);
 
-    if (!selectedTopic) return alert('Please select a topic.');
+    if (!selectedTopic) return notify('error', 'Please select a topic.');
 
     setGenerating(true);
     let createdQuizId = null;
@@ -253,7 +473,7 @@ export default function Quizzes() {
 
       setAiModal(false);
       await loadData();
-      alert('Your AI quiz has been generated successfully!');
+      notify('success', 'Your AI quiz has been generated successfully!');
 
     } catch (error) {
       console.error('Quiz generation error:', error);
@@ -268,7 +488,7 @@ export default function Quizzes() {
         if (cleanupError) console.error(cleanupError);
       }
 
-      alert(error.message || 'Could not generate your quiz.');
+      notify('error', error.message || 'Could not generate your quiz.');
     } finally {
       setGenerating(false);
     }
@@ -282,7 +502,7 @@ export default function Quizzes() {
       .eq('user_id', user.id)
       .order('created_at');
 
-    if (error) return alert(error.message);
+    if (error) return notify('error', error.message);
 
     setEditing(quiz);
     setTitle(quiz.title);
@@ -332,18 +552,18 @@ export default function Quizzes() {
   async function saveQuiz(e) {
     e.preventDefault();
 
-    if (!title.trim()) return alert('Enter a quiz title.');
+    if (!title.trim()) return notify('error', 'Enter a quiz title.');
 
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       const options = q.options.map(o => o.trim()).filter(Boolean);
 
-      if (!q.question.trim()) return alert(`Enter question ${i + 1}.`);
+      if (!q.question.trim()) return notify('error', `Enter question ${i + 1}.`);
       if (options.length < 2) {
-        return alert(`Question ${i + 1} needs at least two options.`);
+        return notify('error', `Question ${i + 1} needs at least two options.`);
       }
       if (!q.correct_answer || !options.includes(q.correct_answer)) {
-        return alert(`Choose a correct answer for question ${i + 1}.`);
+        return notify('error', `Choose a correct answer for question ${i + 1}.`);
       }
     }
 
@@ -406,27 +626,39 @@ export default function Quizzes() {
 
       if (insertError) throw insertError;
 
+      const wasEditing = Boolean(editing);
       setModal(false);
       await loadData();
+      notify('success', wasEditing ? 'Quiz updated.' : 'Quiz created.');
 
     } catch (error) {
-      alert(error.message || 'Could not save quiz.');
+      notify('error', error.message || 'Could not save quiz.');
     } finally {
       setSaving(false);
     }
   }
 
-  async function deleteQuiz(quiz) {
-    if (!window.confirm(`Delete "${quiz.title}" and its questions?`)) return;
+  function requestDeleteQuiz(quiz) {
+    setConfirm({
+      tone: 'danger',
+      title: 'Delete this quiz?',
+      message: `"${quiz.title}" and all of its questions will be permanently deleted. This can't be undone.`,
+      confirmLabel: 'Delete quiz',
+      onConfirm: () => deleteQuiz(quiz)
+    });
+  }
 
+  async function deleteQuiz(quiz) {
     const { error } = await supabase
       .from('study_quizzes')
       .delete()
       .eq('id', quiz.id)
       .eq('user_id', user.id);
 
-    if (error) return alert(error.message);
+    if (error) return notify('error', error.message);
+
     await loadData();
+    notify('success', 'Quiz deleted.');
   }
 
   async function startQuiz(quiz) {
@@ -437,8 +669,8 @@ export default function Quizzes() {
       .eq('user_id', user.id)
       .order('created_at');
 
-    if (error) return alert(error.message);
-    if (!data?.length) return alert('This quiz has no questions yet.');
+    if (error) return notify('error', error.message);
+    if (!data?.length) return notify('info', 'This quiz has no questions yet. Edit it to add some.');
 
     setActiveQuiz(quiz);
     setQuizQuestions(data);
@@ -448,7 +680,46 @@ export default function Quizzes() {
     setResult(null);
   }
 
+  function leaveQuiz() {
+    const hasProgress = !finished && Object.values(answers).some(Boolean);
+
+    if (!hasProgress) {
+      setActiveQuiz(null);
+      return;
+    }
+
+    setConfirm({
+      tone: 'danger',
+      title: 'Leave this quiz?',
+      message: 'Your answers so far have not been submitted and will be lost.',
+      confirmLabel: 'Leave quiz',
+      cancelLabel: 'Keep practising',
+      onConfirm: () => setActiveQuiz(null)
+    });
+  }
+
+  function requestFinish() {
+    const unanswered = quizQuestions.length -
+      Object.values(answers).filter(Boolean).length;
+
+    if (unanswered === 0) {
+      finishQuiz();
+      return;
+    }
+
+    setConfirm({
+      tone: 'primary',
+      title: 'Submit with unanswered questions?',
+      message: `You have ${unanswered} unanswered ${unanswered === 1 ? 'question' : 'questions'}. They will be marked as incorrect.`,
+      confirmLabel: 'Submit quiz',
+      cancelLabel: 'Keep answering',
+      onConfirm: finishQuiz
+    });
+  }
+
   async function finishQuiz() {
+    if (submitting) return;
+
     let score = 0;
 
     quizQuestions.forEach((q, i) => {
@@ -467,23 +738,39 @@ export default function Quizzes() {
       }))
     };
 
+    setSubmitting(true);
+
     const { data, error } = await supabase
       .from('study_quiz_attempts')
       .insert(attempt)
       .select()
       .single();
 
-    if (error) return alert(error.message);
+    if (error) {
+      setSubmitting(false);
+      return notify('error', error.message);
+    }
 
     setResult(data);
     setFinished(true);
+    setSubmitting(false);
+    notify('success', 'Your result has been saved.');
     await loadData();
   }
 
-  const filtered = useMemo(() =>
-    quizzes.filter(q =>
-      q.title.toLowerCase().includes(search.toLowerCase())
-    ), [quizzes, search]);
+  const filtered = useMemo(() => {
+    const attemptedIds = new Set(attempts.map(a => a.quiz_id));
+
+    return quizzes.filter(q => {
+      const matchesSearch = q.title.toLowerCase().includes(search.toLowerCase());
+      const matchesFilter =
+        filter === 'all' ||
+        (filter === 'attempted' && attemptedIds.has(q.id)) ||
+        (filter === 'new' && !attemptedIds.has(q.id));
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [quizzes, attempts, search, filter]);
 
   const availableTopics = topics.filter(t =>
     !subjectId || t.subject_id === subjectId
@@ -541,33 +828,42 @@ export default function Quizzes() {
           message: 'Keep practising!'
         };
 
+  /* toast + confirm layers, shown on every screen */
+  const overlays = (
+    <>
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <ConfirmModal
+        config={confirm}
+        busy={confirmBusy}
+        onCancel={closeConfirm}
+        onConfirm={runConfirm}
+      />
+    </>
+  );
+
   /* ---------- LOADING ---------- */
-  if (loading) {
+  if (loading && quizzes.length === 0) {
     return (
-      <Shell>
-        <div className="min-h-screen flex items-center justify-center text-slate-300">
-          <div className="text-center">
-            <div className="relative w-16 h-16 mx-auto mb-5">
-              <div className="absolute inset-0 rounded-full bg-cyan-400/30 blur-xl" />
-              <div className={`${glass} relative w-16 h-16 rounded-2xl flex items-center justify-center`}>
-                <Loader2 className="animate-spin text-cyan-400" size={26} />
-              </div>
-            </div>
-            <p className="text-sm text-slate-400">Loading your quizzes...</p>
-          </div>
-        </div>
+      <Shell overlays={overlays}>
+        <LibrarySkeleton />
       </Shell>
     );
   }
 
   /* ---------- QUIZ SESSION ---------- */
   if (activeQuiz) {
+    const correctCount = result ? result.score : 0;
+    const wrongCount = quizQuestions.filter(
+      (q, i) => answers[i] && answers[i] !== q.correct_answer
+    ).length;
+    const skippedCount = quizQuestions.length - correctCount - wrongCount;
+
     return (
-      <Shell>
+      <Shell overlays={overlays}>
         <div className="px-4 py-6 sm:px-8 sm:py-8">
           <div className="max-w-3xl mx-auto">
             <button
-              onClick={() => setActiveQuiz(null)}
+              onClick={finished ? () => setActiveQuiz(null) : leaveQuiz}
               className="group inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-8 transition-colors"
             >
               <span className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-white/10 group-hover:-translate-x-0.5 transition-all">
@@ -624,6 +920,19 @@ export default function Quizzes() {
                   <p className="text-sm text-slate-300 mt-2">
                     You got {result.score} of {result.total_questions} correct. Your result has been saved.
                   </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 mt-7">
+                  {[
+                    { label: 'Correct', value: correctCount, tone: 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20' },
+                    { label: 'Wrong', value: wrongCount, tone: 'text-rose-400 bg-rose-400/10 border-rose-400/20' },
+                    { label: 'Skipped', value: skippedCount, tone: 'text-slate-300 bg-white/5 border-white/10' }
+                  ].map(item => (
+                    <div key={item.label} className={`rounded-2xl border p-3 text-center ${item.tone}`}>
+                      <p className="text-2xl font-bold tabular-nums">{item.value}</p>
+                      <p className="text-xs mt-0.5 opacity-80">{item.label}</p>
+                    </div>
+                  ))}
                 </div>
 
                 <div className="mt-9">
@@ -753,7 +1062,7 @@ export default function Quizzes() {
                             ...prev,
                             [current]: option
                           }))}
-                          className={`group w-full flex items-center gap-3 text-left border rounded-2xl p-4 transition-all duration-200 ${
+                          className={`group w-full flex items-center gap-3 text-left border rounded-2xl p-4 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/20 ${
                             selected
                               ? 'border-cyan-400/70 bg-cyan-400/10 shadow-[0_0_28px_rgba(34,211,238,0.15)] -translate-y-0.5'
                               : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/25 hover:-translate-y-0.5'
@@ -778,6 +1087,10 @@ export default function Quizzes() {
                       );
                     })}
                   </div>
+
+                  <p className="hidden sm:block text-xs text-slate-500 mt-5">
+                    Shortcuts: press 1–4 to choose an answer, and ← → to move between questions.
+                  </p>
                 </div>
 
                 <div className="flex justify-between items-center gap-3 mt-9 pt-6 border-t border-white/10">
@@ -798,10 +1111,11 @@ export default function Quizzes() {
                     </button>
                   ) : (
                     <button
-                      onClick={finishQuiz}
-                      disabled={answeredCount === 0}
-                      className="qz-btn-shine relative overflow-hidden px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-[#04101A] font-semibold text-sm shadow-lg shadow-emerald-500/20 hover:shadow-emerald-400/40 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:hover:translate-y-0"
+                      onClick={requestFinish}
+                      disabled={answeredCount === 0 || submitting}
+                      className="qz-btn-shine relative overflow-hidden px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-[#04101A] font-semibold text-sm shadow-lg shadow-emerald-500/20 hover:shadow-emerald-400/40 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:hover:translate-y-0 flex items-center gap-2"
                     >
+                      {submitting && <Loader2 size={16} className="animate-spin" />}
                       Submit quiz
                     </button>
                   )}
@@ -821,8 +1135,14 @@ export default function Quizzes() {
     { label: 'Average score', value: `${averageScore}%`, icon: Trophy, color: 'text-amber-300', ring: 'from-amber-400/40 to-amber-400/0', bg: 'bg-amber-400/10' }
   ];
 
+  const filters = [
+    { id: 'all', label: 'All' },
+    { id: 'new', label: 'Not attempted' },
+    { id: 'attempted', label: 'Attempted' }
+  ];
+
   return (
-    <Shell>
+    <Shell overlays={overlays}>
       <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="max-w-6xl mx-auto">
 
@@ -888,7 +1208,7 @@ export default function Quizzes() {
           </div>
 
           {/* library toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="font-semibold text-xl text-white">Your quiz library</h2>
               <p className="text-sm text-slate-400 mt-1">
@@ -896,17 +1216,41 @@ export default function Quizzes() {
               </p>
             </div>
 
-            <div className="relative w-full sm:max-w-xs">
-              <Search
-                size={17}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search your quizzes..."
-                className={`${inputStyle} pl-11 rounded-full`}
-              />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+              <div
+                role="tablist"
+                aria-label="Filter quizzes"
+                className="flex gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10 self-start"
+              >
+                {filters.map(f => (
+                  <button
+                    key={f.id}
+                    role="tab"
+                    aria-selected={filter === f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
+                      filter === f.id
+                        ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#04101A] shadow-lg shadow-cyan-500/20'
+                        : 'text-slate-300 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <Search
+                  size={17}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search your quizzes..."
+                  className={`${inputStyle} pl-11 rounded-full`}
+                />
+              </div>
             </div>
           </div>
 
@@ -919,14 +1263,14 @@ export default function Quizzes() {
                 </div>
               </div>
               <h3 className="font-semibold text-xl text-white">
-                {search ? 'No matching quizzes' : 'Your quiz library is empty'}
+                {search || filter !== 'all' ? 'No matching quizzes' : 'Your quiz library is empty'}
               </h3>
               <p className="text-sm text-slate-300 mt-2 max-w-sm mx-auto">
-                {search
-                  ? 'Try another search term.'
+                {search || filter !== 'all'
+                  ? 'Try another search term or filter.'
                   : 'Create a quiz manually or generate one from your study topics.'}
               </p>
-              {!search && (
+              {!search && filter === 'all' && (
                 <button
                   onClick={openAI}
                   className={`${btnPrimary} qz-btn-shine mt-7 inline-flex items-center gap-2 text-sm px-6 py-3.5`}
@@ -981,13 +1325,15 @@ export default function Quizzes() {
                           <button
                             onClick={() => openEdit(quiz)}
                             title="Edit quiz"
+                            aria-label={`Edit ${quiz.title}`}
                             className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-300 hover:text-cyan-300 hover:bg-cyan-400/10 transition-colors"
                           >
                             <Pencil size={16} />
                           </button>
                           <button
-                            onClick={() => deleteQuiz(quiz)}
+                            onClick={() => requestDeleteQuiz(quiz)}
                             title="Delete quiz"
+                            aria-label={`Delete ${quiz.title}`}
                             className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors"
                           >
                             <Trash2 size={16} />
@@ -1050,6 +1396,7 @@ export default function Quizzes() {
                     type="button"
                     disabled={generating}
                     onClick={() => setAiModal(false)}
+                    aria-label="Close"
                     className="text-slate-300 hover:text-white hover:bg-white/10 rounded-lg p-1.5 disabled:opacity-30 transition-colors"
                   >
                     <X size={20} />
@@ -1188,6 +1535,7 @@ export default function Quizzes() {
                   <button
                     type="button"
                     onClick={() => setModal(false)}
+                    aria-label="Close"
                     className="text-slate-300 hover:text-white hover:bg-white/10 rounded-lg p-2 transition-colors"
                   >
                     <X size={20} />
@@ -1260,6 +1608,7 @@ export default function Quizzes() {
                           type="button"
                           onClick={() => removeQuestion(qi)}
                           disabled={questions.length === 1}
+                          aria-label={`Remove question ${qi + 1}`}
                           className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-300 transition-colors"
                         >
                           <Trash2 size={16} />
@@ -1333,8 +1682,9 @@ export default function Quizzes() {
 
                 <button
                   disabled={saving}
-                  className={`${btnPrimary} qz-btn-shine w-full py-3.5 mt-4`}
+                  className={`${btnPrimary} qz-btn-shine w-full py-3.5 mt-4 flex items-center justify-center gap-2`}
                 >
+                  {saving && <Loader2 size={16} className="animate-spin" />}
                   {saving ? 'Saving...' : editing ? 'Save changes' : 'Create quiz'}
                 </button>
               </form>
