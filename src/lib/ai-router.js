@@ -16,22 +16,8 @@
  *   - The tutor and quizzes adapt to the student's level, institution and goals.
  *
  * Setup (.env)
- *   OpenRouter (default)   VITE_AI_API_KEY=...          (the old VITE_OPENROUTER_API_KEY still works)
- *   OpenAI                 VITE_AI_PROVIDER=openai      VITE_AI_API_KEY=...   VITE_AI_MODEL=<model id>
- *   Groq                   VITE_AI_PROVIDER=groq        VITE_AI_API_KEY=...   VITE_AI_MODEL=<model id>
- *   Google Gemini          VITE_AI_PROVIDER=gemini      VITE_AI_API_KEY=...   VITE_AI_MODEL=<model id>
- *   Anthropic (Claude)     VITE_AI_PROVIDER=anthropic   VITE_AI_API_KEY=...   VITE_AI_MODEL=claude-haiku-5-5
- *   Together, Mistral, DeepSeek, xAI:   VITE_AI_PROVIDER=together | mistral | deepseek | xai
- *   Any OpenAI-compatible service:      VITE_AI_PROVIDER=custom   VITE_AI_BASE_URL=https://.../v1
- *
- *   Optional
- *   VITE_AI_MODEL                 model id (required for every provider except OpenRouter and Anthropic)
- *   VITE_AI_FALLBACK_MODELS       comma separated models to try when the first fails or is busy
- *   VITE_AI_BASE_URL              override the provider's address
- *   VITE_AI_MAX_TOKENS_PARAM      max_completion_tokens for OpenAI reasoning models
- *   VITE_AI_NO_TEMPERATURE=true   for models that reject a temperature setting
- *   VITE_AI_JSON_MODE=off         if a model rejects JSON mode (it is also detected automatically)
- *   VITE_AI_QUIZ_MAX_TOKENS       output budget per quiz part (raise it for reasoning models)
+ *   Gemini                 VITE_AI_PROVIDER=gemini      VITE_AI_API_KEY=...   VITE_AI_MODEL=gemini-3.8-flash
+ *   (You can also use openrouter, openai, groq, anthropic, etc.)
  *
  * Security note: every VITE_ variable is bundled into the website and visible to visitors.
  * For a paid provider, move the key behind a server function (for example a Supabase Edge Function).
@@ -67,16 +53,16 @@ const PROVIDERS = {
   custom: { format: 'openai' }
 };
 
-const PROVIDER_NAME = String(env.VITE_AI_PROVIDER || 'openrouter').trim().toLowerCase();
+const PROVIDER_NAME = String(env.VITE_AI_PROVIDER || 'gemini').trim().toLowerCase();
 const PROVIDER = PROVIDERS[PROVIDER_NAME] || PROVIDERS.custom;
 const IS_ANTHROPIC = PROVIDER.format === 'anthropic';
 
 const BASE_URL = String(env.VITE_AI_BASE_URL || PROVIDER.baseUrl || '').trim().replace(/\/+$/, '');
 
 // The old OpenRouter variable name keeps working
-const API_KEY = env.VITE_AI_API_KEY || env.VITE_OPENROUTER_API_KEY;
+const API_KEY = env.VITE_AI_API_KEY || env.VITE_OPENROUTER_API_KEY || env.VITE_GEMINI_API_KEY;
 
-const PRIMARY_MODEL = String(env.VITE_AI_MODEL || PROVIDER.defaultModel || '').trim();
+const PRIMARY_MODEL = String(env.VITE_AI_MODEL || PROVIDER.defaultModel || 'gemini-3.8-flash').trim();
 
 const EXTRA_MODELS = String(env.VITE_AI_FALLBACK_MODELS ?? (PROVIDER.fallbackModels || []).join(','))
   .split(',')
