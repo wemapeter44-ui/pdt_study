@@ -1,13 +1,14 @@
-﻿
 import { useEffect, useMemo, useState } from 'react';
 import {
   Plus, Search, Layers, BookOpen, Trash2, Pencil,
   X, Loader2, ArrowLeft, ChevronLeft, ChevronRight,
-  RotateCcw, Shuffle, Check, GraduationCap
+  RotateCcw, Shuffle, GraduationCap
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { useConfirm } from '../components/ConfirmProvider';
+import { useConfirm } from '../context/ConfirmContext';
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500';
 
 export default function Flashcards() {
   const { user } = useAuth();
@@ -219,7 +220,7 @@ export default function Flashcards() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-slate-400">
+      <div className="flex min-h-[60vh] items-center justify-center text-slate-500">
         <Loader2 className="mr-2 animate-spin" size={20} />
         Loading flashcards...
       </div>
@@ -229,20 +230,20 @@ export default function Flashcards() {
   const currentCard = filteredCards[studyIndex];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-28 sm:px-6 lg:px-8">
 
-      <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-cyan-400">
-            <Layers size={18} />
-            <span className="text-xs font-semibold uppercase tracking-wider">
+          <div className="mb-1 flex items-center gap-2 text-violet-600">
+            <Layers size={16} />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">
               Practice and revision
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
             Flashcards
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
             Test your memory and strengthen what you've learned.
           </p>
         </div>
@@ -251,43 +252,43 @@ export default function Flashcards() {
           <button
             onClick={startStudy}
             disabled={!filteredCards.length}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#334155] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1E293B] disabled:opacity-40 sm:flex-none"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-full border border-violet-100 bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-50 disabled:opacity-40 sm:flex-none ${focusRing}`}
           >
-            <GraduationCap size={18} />
+            <GraduationCap size={17} />
             Study cards
           </button>
 
           <button
             onClick={openNewCard}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-400 sm:flex-none"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition hover:-translate-y-0.5 sm:flex-none ${focusRing}`}
           >
-            <Plus size={18} />
+            <Plus size={17} />
             Create card
           </button>
         </div>
       </div>
 
       {error && !showEditor && (
-        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+        <div className="mb-4 rounded-2xl bg-rose-100 p-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_220px]">
-        <div className="flex items-center gap-3 rounded-lg border border-[#263244] bg-[#111B2B] px-4">
-          <Search size={18} className="text-slate-500" />
+      <div className="mb-5 grid gap-2.5 sm:grid-cols-[1fr_200px]">
+        <div className="flex items-center gap-3 rounded-2xl border border-violet-100 bg-white px-4 shadow-sm">
+          <Search size={17} className="text-slate-400" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search questions and answers..."
-            className="h-12 w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            className="h-11 w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
           />
         </div>
 
         <select
           value={filterSubject}
           onChange={(event) => setFilterSubject(event.target.value)}
-          className="h-12 rounded-lg border border-[#263244] bg-[#111B2B] px-3 text-sm text-slate-300 outline-none"
+          className="h-11 rounded-2xl border border-violet-100 bg-white px-3 text-sm text-slate-700 outline-none focus:border-violet-500"
         >
           <option value="all">All subjects</option>
           <option value="">General cards</option>
@@ -299,72 +300,72 @@ export default function Flashcards() {
         </select>
       </div>
 
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-slate-400">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-xs text-slate-500 sm:text-sm">
           {filteredCards.length} {filteredCards.length === 1 ? 'card' : 'cards'}
         </p>
       </div>
 
       {filteredCards.length === 0 ? (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-[#334155] bg-[#111B2B]/50 px-5 text-center">
-          <div className="mb-4 rounded-xl bg-[#1E293B] p-4 text-cyan-400">
-            <Layers size={28} />
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-3xl border border-dashed border-violet-200 bg-white/70 px-5 text-center">
+          <div className="mb-3 rounded-2xl bg-violet-100 p-3 text-violet-600">
+            <Layers size={26} />
           </div>
-          <h2 className="text-lg font-semibold text-white">
+          <h2 className="text-base font-semibold text-slate-900 sm:text-lg">
             Your flashcards are empty
           </h2>
-          <p className="mt-2 max-w-sm text-sm text-slate-400">
+          <p className="mt-1.5 max-w-sm text-xs text-slate-500 sm:text-sm">
             Create question-and-answer cards to start practising.
           </p>
           <button
             onClick={openNewCard}
-            className="mt-5 flex items-center gap-2 text-sm font-semibold text-cyan-400"
+            className={`mt-4 flex items-center gap-2 text-sm font-semibold text-violet-600 hover:text-violet-800 ${focusRing}`}
           >
-            <Plus size={17} />
+            <Plus size={16} />
             Create your first card
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredCards.map((card) => (
             <div
               key={card.id}
-              className="flex min-h-[230px] flex-col rounded-xl border border-[#263244] bg-[#111B2B] p-5"
+              className="flex min-h-[210px] flex-col rounded-3xl border border-white/70 bg-white p-4 shadow-[0_12px_32px_-16px_rgba(91,75,214,0.28)]"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-600">
                   Question
                 </span>
                 <div className="flex gap-1">
                   <button
                     onClick={() => openEditCard(card)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-[#1E293B] hover:text-white"
+                    className={`rounded-lg p-2 text-slate-400 hover:bg-violet-50 hover:text-violet-600 ${focusRing}`}
                     aria-label="Edit card"
                   >
-                    <Pencil size={16} />
+                    <Pencil size={15} />
                   </button>
                   <button
                     onClick={() => deleteCard(card)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                    className={`rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-500 ${focusRing}`}
                     aria-label="Delete card"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </div>
 
-              <p className="flex-1 whitespace-pre-wrap text-base font-medium leading-7 text-white">
+              <p className="flex-1 whitespace-pre-wrap text-sm font-medium leading-6 text-slate-900 sm:text-base">
                 {card.question}
               </p>
 
-              <div className="mt-4 border-t border-[#263244] pt-3">
-                <p className="mb-2 line-clamp-2 text-sm leading-6 text-slate-400">
+              <div className="mt-3 border-t border-violet-100 pt-3">
+                <p className="mb-2 line-clamp-2 text-xs leading-5 text-slate-500 sm:text-sm">
                   {card.answer}
                 </p>
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <BookOpen size={13} />
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <BookOpen size={12} />
                   {getSubjectName(card.subject_id)}
-                  {card.topic_id && ` Â· ${getTopicName(card.topic_id)}`}
+                  {card.topic_id && ` � ${getTopicName(card.topic_id)}`}
                 </div>
               </div>
             </div>
@@ -373,33 +374,33 @@ export default function Flashcards() {
       )}
 
       {showEditor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 backdrop-blur-sm sm:p-5">
-          <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-[#080F1C] sm:h-auto sm:max-h-[90vh] sm:rounded-xl sm:border sm:border-[#263244]">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#263244] px-4 sm:px-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:p-5">
+          <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[90vh] sm:rounded-3xl sm:border sm:border-violet-100 sm:shadow-[0_24px_60px_-16px_rgba(91,75,214,0.35)]">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-violet-100 px-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setShowEditor(false)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-[#1E293B]"
+                  className={`rounded-lg p-2 text-slate-500 hover:bg-violet-50 ${focusRing}`}
                   aria-label="Close editor"
                 >
-                  <ArrowLeft size={20} />
+                  <ArrowLeft size={19} />
                 </button>
-                <h2 className="font-semibold text-white">
+                <h2 className="font-semibold text-slate-900">
                   {editingCard ? 'Edit flashcard' : 'Create flashcard'}
                 </h2>
               </div>
               <button
                 onClick={() => setShowEditor(false)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-[#1E293B]"
+                className={`rounded-lg p-2 text-slate-500 hover:bg-violet-50 ${focusRing}`}
                 aria-label="Close"
               >
-                <X size={19} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+            <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">
                   Question
                 </label>
                 <textarea
@@ -407,12 +408,12 @@ export default function Flashcards() {
                   onChange={(event) => setQuestion(event.target.value)}
                   placeholder="Enter your question..."
                   rows={4}
-                  className="w-full resize-y rounded-lg border border-[#263244] bg-[#111B2B] p-4 text-sm leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-500"
+                  className="w-full resize-y rounded-2xl border border-violet-100 bg-white p-3.5 text-sm leading-6 text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15"
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">
                   Answer
                 </label>
                 <textarea
@@ -420,20 +421,20 @@ export default function Flashcards() {
                   onChange={(event) => setAnswer(event.target.value)}
                   placeholder="Enter the answer..."
                   rows={5}
-                  className="w-full resize-y rounded-lg border border-[#263244] bg-[#111B2B] p-4 text-sm leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-500"
+                  className="w-full resize-y rounded-2xl border border-violet-100 bg-white p-3.5 text-sm leading-6 text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15"
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 <select
                   value={subjectId}
                   onChange={(event) => {
                     setSubjectId(event.target.value);
                     setTopicId('');
                   }}
-                  className="h-11 rounded-lg border border-[#263244] bg-[#111B2B] px-3 text-sm text-slate-300 outline-none"
+                  className="h-11 rounded-2xl border border-violet-100 bg-white px-3 text-sm text-slate-700 outline-none focus:border-violet-500"
                 >
-                  <option value="">General â€” no subject</option>
+                  <option value="">General � no subject</option>
                   {subjects.map((subject) => (
                     <option key={subject.id} value={subject.id}>
                       {subject.name}
@@ -445,7 +446,7 @@ export default function Flashcards() {
                   value={topicId}
                   onChange={(event) => setTopicId(event.target.value)}
                   disabled={!subjectId || availableTopics.length === 0}
-                  className="h-11 rounded-lg border border-[#263244] bg-[#111B2B] px-3 text-sm text-slate-300 outline-none disabled:opacity-50"
+                  className="h-11 rounded-2xl border border-violet-100 bg-white px-3 text-sm text-slate-700 outline-none disabled:opacity-50 focus:border-violet-500"
                 >
                   <option value="">No specific topic</option>
                   {availableTopics.map((topic) => (
@@ -457,19 +458,19 @@ export default function Flashcards() {
               </div>
 
               {error && (
-                <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+                <p className="rounded-2xl bg-rose-100 p-3 text-sm text-rose-700">
                   {error}
                 </p>
               )}
             </div>
 
-            <div className="flex justify-end border-t border-[#263244] bg-[#0B1422] p-4 sm:px-6">
+            <div className="flex justify-end border-t border-violet-100 bg-violet-50/50 p-4 sm:px-6">
               <button
                 onClick={saveCard}
                 disabled={saving}
-                className="flex items-center gap-2 rounded-lg bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60"
+                className={`flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition hover:-translate-y-0.5 disabled:opacity-60 ${focusRing}`}
               >
-                {saving && <Loader2 size={17} className="animate-spin" />}
+                {saving && <Loader2 size={16} className="animate-spin" />}
                 {saving ? 'Saving...' : 'Save flashcard'}
               </button>
             </div>
@@ -478,76 +479,76 @@ export default function Flashcards() {
       )}
 
       {studyMode && currentCard && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-[#080F1C]">
-          <header className="flex h-16 shrink-0 items-center justify-between border-b border-[#263244] px-4 sm:px-8">
+        <div className="fixed inset-0 z-[60] flex flex-col bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF]">
+          <header className="flex h-14 shrink-0 items-center justify-between border-b border-violet-100 bg-white/80 px-4 backdrop-blur-xl sm:px-8">
             <div className="flex items-center gap-3">
               <button
                 onClick={closeStudy}
-                className="rounded-lg p-2 text-slate-400 hover:bg-[#1E293B]"
+                className={`rounded-lg p-2 text-slate-500 hover:bg-violet-50 ${focusRing}`}
                 aria-label="Exit study mode"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={19} />
               </button>
               <div>
-                <p className="font-semibold text-white">Study mode</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm font-semibold text-slate-900">Study mode</p>
+                <p className="text-[11px] text-slate-500">
                   {getSubjectName(currentCard.subject_id)}
                 </p>
               </div>
             </div>
-            <span className="text-sm tabular-nums text-slate-400">
+            <span className="text-xs tabular-nums text-slate-500 sm:text-sm">
               {studyIndex + 1} / {filteredCards.length}
             </span>
           </header>
 
-          <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto p-5">
-            <div className="mb-4 flex w-full max-w-2xl items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto p-4 sm:p-5">
+            <div className="mb-3 flex w-full max-w-2xl items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-xs">
               <span>{flipped ? 'Answer' : 'Question'}</span>
               <span>Tap card to flip</span>
             </div>
 
             <button
               onClick={() => setFlipped((value) => !value)}
-              className="flex min-h-[300px] w-full max-w-2xl flex-col items-center justify-center rounded-2xl border border-[#334155] bg-[#111B2B] p-8 text-center transition hover:border-cyan-500/50 sm:min-h-[380px] sm:p-12"
+              className={`flex min-h-[260px] w-full max-w-2xl flex-col items-center justify-center rounded-[2rem] border border-white/70 bg-white p-6 text-center shadow-[0_18px_40px_-18px_rgba(91,75,214,0.4)] transition hover:border-violet-300 sm:min-h-[340px] sm:p-10 ${focusRing}`}
             >
-              <span className="mb-8 text-xs font-semibold uppercase tracking-widest text-cyan-400">
+              <span className="mb-6 text-[11px] font-semibold uppercase tracking-widest text-violet-600">
                 {flipped ? 'Answer' : 'Question'}
               </span>
-              <span className="whitespace-pre-wrap text-xl font-semibold leading-relaxed text-white sm:text-2xl">
+              <span className="whitespace-pre-wrap text-lg font-semibold leading-relaxed text-slate-900 sm:text-xl">
                 {flipped ? currentCard.answer : currentCard.question}
               </span>
-              <span className="mt-10 flex items-center gap-2 text-sm text-slate-500">
-                <RotateCcw size={15} />
+              <span className="mt-8 flex items-center gap-2 text-xs text-slate-400 sm:text-sm">
+                <RotateCcw size={14} />
                 Tap to {flipped ? 'see question' : 'reveal answer'}
               </span>
             </button>
 
-            <div className="mt-8 flex w-full max-w-2xl items-center justify-between gap-3">
+            <div className="mt-6 flex w-full max-w-2xl items-center justify-between gap-3">
               <button
                 onClick={() => moveCard(-1)}
                 disabled={filteredCards.length < 2}
-                className="flex items-center gap-2 rounded-lg border border-[#334155] px-4 py-3 text-sm text-white hover:bg-[#1E293B] disabled:opacity-40"
+                className={`flex items-center gap-1.5 rounded-full border border-violet-100 bg-white px-4 py-2.5 text-xs text-slate-700 hover:bg-violet-50 disabled:opacity-40 sm:text-sm ${focusRing}`}
               >
-                <ChevronLeft size={18} />
+                <ChevronLeft size={17} />
                 Previous
               </button>
 
               <button
                 onClick={shuffleCards}
-                className="rounded-lg border border-[#334155] p-3 text-slate-300 hover:bg-[#1E293B]"
+                className={`rounded-full border border-violet-100 bg-white p-2.5 text-violet-600 hover:bg-violet-50 ${focusRing}`}
                 aria-label="Shuffle cards"
                 title="Shuffle cards"
               >
-                <Shuffle size={18} />
+                <Shuffle size={17} />
               </button>
 
               <button
                 onClick={() => moveCard(1)}
                 disabled={filteredCards.length < 2}
-                className="flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40"
+                className={`flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] hover:-translate-y-0.5 disabled:opacity-40 sm:text-sm ${focusRing}`}
               >
                 Next
-                <ChevronRight size={18} />
+                <ChevronRight size={17} />
               </button>
             </div>
           </main>
@@ -556,4 +557,3 @@ export default function Flashcards() {
     </div>
   );
 }
-

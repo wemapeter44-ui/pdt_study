@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Search,
@@ -19,62 +19,48 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 
-/* ---------- local styles (self-contained, no extra files needed) ---------- */
-// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
+/* ---------- local styles ---------- */
 const glass =
-  'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)] text-white';
+  'bg-white/90 backdrop-blur-xl border border-white/70 shadow-[0_12px_32px_-16px_rgba(91,75,214,0.28)] text-slate-900';
 
 const inputStyle =
-  'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-all focus:border-[#22D3EE]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#22D3EE]/10 disabled:opacity-50 [color-scheme:dark]';
+  'w-full bg-white border border-violet-100 rounded-2xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 disabled:opacity-50';
 
 const btnPrimary =
-  'nt-shine relative overflow-hidden bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-[#22D3EE]/20 transition-all hover:shadow-[#22D3EE]/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22D3EE]/30';
+  'nt-shine relative overflow-hidden bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white font-semibold rounded-full shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-500/30';
 
-const optionClass = 'bg-[#0B1220] text-white';
+const optionClass = 'bg-white text-slate-900';
 
 const TOAST_MS = 4000;
 
-// Each subject gets a consistent accent colour on its note cards
 const ACCENTS = [
-  { tile: 'border-[#22D3EE]/25 bg-[#22D3EE]/10 text-[#67E8F9]', edge: 'hover:from-[#22D3EE]/50', glow: 'bg-[#22D3EE]/30' },
-  { tile: 'border-violet-400/25 bg-violet-400/10 text-violet-300', edge: 'hover:from-violet-400/50', glow: 'bg-violet-400/30' },
-  { tile: 'border-amber-400/25 bg-amber-400/10 text-amber-300', edge: 'hover:from-amber-400/50', glow: 'bg-amber-400/25' },
-  { tile: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300', edge: 'hover:from-emerald-400/50', glow: 'bg-emerald-400/25' },
-  { tile: 'border-rose-400/25 bg-rose-400/10 text-rose-300', edge: 'hover:from-rose-400/50', glow: 'bg-rose-400/25' },
+  { tile: 'border-violet-200 bg-violet-100 text-violet-600', edge: 'hover:border-violet-200', glow: 'bg-violet-300/30' },
+  { tile: 'border-sky-200 bg-sky-100 text-sky-600', edge: 'hover:border-sky-200', glow: 'bg-sky-300/30' },
+  { tile: 'border-amber-200 bg-amber-100 text-amber-600', edge: 'hover:border-amber-200', glow: 'bg-amber-300/25' },
+  { tile: 'border-emerald-200 bg-emerald-100 text-emerald-600', edge: 'hover:border-emerald-200', glow: 'bg-emerald-300/25' },
+  { tile: 'border-rose-200 bg-rose-100 text-rose-600', edge: 'hover:border-rose-200', glow: 'bg-rose-300/25' },
 ];
 
 const GENERAL_ACCENT = {
-  tile: 'border-white/15 bg-white/[0.06] text-slate-300',
-  edge: 'hover:from-white/40',
-  glow: 'bg-slate-400/20',
+  tile: 'border-slate-200 bg-slate-100 text-slate-600',
+  edge: 'hover:border-slate-200',
+  glow: 'bg-slate-300/20',
 };
 
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.nt-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.nt-grid {
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-          mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-}
-@keyframes nt-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
 @keyframes nt-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes nt-pop { from { opacity: 0; transform: scale(.97) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes nt-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes nt-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes nt-toast-in { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes nt-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.nt-orb { animation: nt-float 14s ease-in-out infinite; }
 .nt-rise { animation: nt-rise .55s cubic-bezier(.2,.7,.2,1) both; }
 .nt-pop { animation: nt-pop .3s cubic-bezier(.2,.7,.2,1) both; }
 .nt-fade { animation: nt-fade .25s ease both; }
 .nt-toast { animation: nt-toast-in .35s cubic-bezier(.2,.7,.2,1) both; }
 .nt-toast-bar { transform-origin: left; animation: nt-toast-bar ${TOAST_MS}ms linear forwards; }
 .nt-skel {
-  background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 75%);
+  background: linear-gradient(90deg, rgba(124,108,240,.08) 25%, rgba(124,108,240,.18) 50%, rgba(124,108,240,.08) 75%);
   background-size: 200% 100%;
   animation: nt-skel 1.6s ease-in-out infinite;
 }
@@ -85,13 +71,12 @@ const styles = `
   pointer-events: none;
 }
 .nt-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
-.nt-card:hover .nt-card-glow { opacity: 1; }
 .nt-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
-.nt-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+.nt-scroll::-webkit-scrollbar-thumb { background: rgba(124,108,240,.2); border-radius: 8px; }
 .nt-chips { scrollbar-width: none; }
 .nt-chips::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .nt-orb, .nt-rise, .nt-pop, .nt-fade, .nt-skel, .nt-toast, .nt-toast-bar { animation: none !important; }
+  .nt-rise, .nt-pop, .nt-fade, .nt-skel, .nt-toast, .nt-toast-bar { animation: none !important; }
   .nt-shine::before { transition: none; }
 }
 `;
@@ -101,10 +86,9 @@ const styles = `
 function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="nt-grid absolute inset-0" />
-      <div className="nt-orb absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" />
-      <div className="nt-orb absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-violet-600/20 blur-[120px]" style={{ animationDelay: '-5s' }} />
-      <div className="nt-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[120px]" style={{ animationDelay: '-9s' }} />
+      <div className="absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#C4B5FD]/40 blur-[120px]" />
+      <div className="absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-[#8B7CF6]/25 blur-[120px]" />
+      <div className="absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-[#A5B4FC]/25 blur-[120px]" />
     </div>
   );
 }
@@ -115,7 +99,7 @@ function Skeleton({ className = '' }) {
 
 function NoteSkeleton() {
   return (
-    <div className={`${glass} flex min-h-[210px] flex-col rounded-2xl p-5`}>
+    <div className={`${glass} flex min-h-[210px] flex-col rounded-3xl p-5`}>
       <div className="mb-4 flex items-start justify-between">
         <Skeleton className="h-11 w-11 !rounded-xl" />
         <Skeleton className="h-3 w-20" />
@@ -124,7 +108,7 @@ function NoteSkeleton() {
       <Skeleton className="mt-4 h-3 w-full" />
       <Skeleton className="mt-2.5 h-3 w-full" />
       <Skeleton className="mt-2.5 h-3 w-2/3" />
-      <div className="mt-auto flex items-center gap-2 border-t border-white/10 pt-4">
+      <div className="mt-auto flex items-center gap-2 border-t border-violet-100 pt-4">
         <Skeleton className="h-5 w-24 !rounded-full" />
         <Skeleton className="h-5 w-16 !rounded-full" />
       </div>
@@ -133,9 +117,9 @@ function NoteSkeleton() {
 }
 
 const toastTone = {
-  success: { icon: CheckCircle2, color: 'text-emerald-400', bar: 'bg-emerald-400', ring: 'border-emerald-400/30' },
-  error: { icon: XCircle, color: 'text-rose-400', bar: 'bg-rose-400', ring: 'border-rose-400/30' },
-  info: { icon: Info, color: 'text-[#67E8F9]', bar: 'bg-[#22D3EE]', ring: 'border-[#22D3EE]/30' },
+  success: { icon: CheckCircle2, color: 'text-emerald-600', bar: 'bg-emerald-500', ring: 'border-emerald-200' },
+  error: { icon: XCircle, color: 'text-rose-600', bar: 'bg-rose-500', ring: 'border-rose-200' },
+  info: { icon: Info, color: 'text-violet-600', bar: 'bg-violet-500', ring: 'border-violet-200' },
 };
 
 function ToastStack({ toasts, onDismiss }) {
@@ -152,22 +136,22 @@ function ToastStack({ toasts, onDismiss }) {
           <div
             key={toast.id}
             role={toast.type === 'error' ? 'alert' : 'status'}
-            className={`nt-toast pointer-events-auto relative overflow-hidden rounded-2xl border bg-[#0B1220]/95 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${tone.ring}`}
+            className={`nt-toast pointer-events-auto relative overflow-hidden rounded-2xl border bg-white/95 shadow-[0_16px_40px_-16px_rgba(91,75,214,0.35)] backdrop-blur-xl ${tone.ring}`}
           >
             <div className="flex items-start gap-3 p-4 pr-3">
               <Icon size={20} className={`mt-0.5 shrink-0 ${tone.color}`} />
-              <p className="min-w-0 flex-1 break-words text-sm leading-relaxed text-slate-100">
+              <p className="min-w-0 flex-1 break-words text-sm leading-relaxed text-slate-700">
                 {toast.message}
               </p>
               <button
                 onClick={() => onDismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-violet-50 hover:text-slate-700"
               >
                 <X size={15} />
               </button>
             </div>
-            <div className="h-0.5 bg-white/5">
+            <div className="h-0.5 bg-violet-100">
               <div className={`nt-toast-bar h-full ${tone.bar}`} />
             </div>
           </div>
@@ -191,7 +175,6 @@ function ConfirmModal({ config, busy, onCancel, onConfirm }) {
       }
     }
 
-    // capture phase so Escape closes this dialog before the editor sees it
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [config, busy, onCancel]);
@@ -202,7 +185,7 @@ function ConfirmModal({ config, busy, onCancel, onConfirm }) {
 
   return (
     <div
-      className="nt-fade fixed inset-0 z-[120] flex items-end justify-center bg-[#02050B]/80 backdrop-blur-md sm:items-center sm:p-4"
+      className="nt-fade fixed inset-0 z-[120] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
       }}
@@ -212,23 +195,23 @@ function ConfirmModal({ config, busy, onCancel, onConfirm }) {
         aria-modal="true"
         aria-labelledby="nt-confirm-title"
         aria-describedby="nt-confirm-text"
-        className={`${glass} nt-pop w-full max-w-md rounded-t-3xl bg-[#0B1220]/95 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-7`}
+        className="nt-pop w-full max-w-md rounded-t-3xl border border-white/70 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-[0_24px_80px_rgba(91,75,214,0.25)] sm:rounded-3xl sm:p-7"
       >
         <div className="flex items-start gap-4">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
               danger
-                ? 'border-rose-400/25 bg-rose-400/10 text-rose-400'
-                : 'border-[#22D3EE]/25 bg-[#22D3EE]/10 text-[#67E8F9]'
+                ? 'border-rose-200 bg-rose-100 text-rose-600'
+                : 'border-violet-200 bg-violet-100 text-violet-600'
             }`}
           >
             {danger ? <Trash2 size={22} /> : <AlertCircle size={22} />}
           </div>
           <div className="min-w-0">
-            <h2 id="nt-confirm-title" className="text-lg font-bold text-white">
+            <h2 id="nt-confirm-title" className="text-lg font-bold text-slate-900">
               {config.title}
             </h2>
-            <p id="nt-confirm-text" className="mt-2 break-words text-sm leading-relaxed text-slate-300">
+            <p id="nt-confirm-text" className="mt-2 break-words text-sm leading-relaxed text-slate-500">
               {config.message}
             </p>
           </div>
@@ -240,7 +223,7 @@ function ConfirmModal({ config, busy, onCancel, onConfirm }) {
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-xl border border-white/10 bg-white/[0.05] px-5 py-3 text-sm font-semibold text-white transition-all hover:border-white/20 hover:bg-white/10 disabled:opacity-50"
+            className="rounded-full border border-violet-100 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-all hover:bg-violet-50 disabled:opacity-50"
           >
             {config.cancelLabel || 'Cancel'}
           </button>
@@ -248,10 +231,10 @@ function ConfirmModal({ config, busy, onCancel, onConfirm }) {
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 ${
+            className={`flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 ${
               danger
                 ? 'bg-gradient-to-r from-rose-500 to-red-600 shadow-rose-500/20 hover:shadow-rose-500/40'
-                : 'bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 shadow-[#22D3EE]/20 hover:shadow-[#22D3EE]/40'
+                : 'bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] shadow-violet-500/20 hover:shadow-violet-500/40'
             }`}
           >
             {busy && <Loader2 size={16} className="animate-spin" />}
@@ -277,7 +260,6 @@ export default function Notes() {
   const [content, setContent] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
-  // What the editor looked like when it was opened or last saved, used to detect unsaved changes
   const [baseline, setBaseline] = useState(emptyDraft);
 
   const [search, setSearch] = useState('');
@@ -368,7 +350,6 @@ export default function Notes() {
         (note.title || '').toLowerCase().includes(query) ||
         (note.content || '').toLowerCase().includes(query);
 
-      // "general" = notes that have no subject
       const matchesSubject =
         filterSubject === 'all' ||
         (filterSubject === 'general'
@@ -379,7 +360,6 @@ export default function Notes() {
     });
   }, [notes, search, filterSubject]);
 
-  // Number of notes per filter chip
   const counts = useMemo(() => {
     const result = { all: notes.length, general: 0 };
 
@@ -437,7 +417,6 @@ export default function Notes() {
     setError('');
   }
 
-  // Asks first if there is something that has not been saved
   function requestClose() {
     if (saving || deleting) return;
 
@@ -456,7 +435,6 @@ export default function Notes() {
     });
   }
 
-  // keepOpen = true is used by Ctrl+S / Cmd+S so you can keep writing
   async function saveNote(keepOpen = false) {
     if (saving || deleting) return;
 
@@ -559,7 +537,6 @@ export default function Notes() {
     notify('success', 'Note deleted.');
   }
 
-  // Latest handlers for the keyboard shortcuts, without re-attaching the listener on every keystroke
   const keyHandler = useRef(null);
 
   keyHandler.current = (event) => {
@@ -642,15 +619,15 @@ export default function Notes() {
         : 'New note';
 
   const statusDot = saving
-    ? 'bg-[#22D3EE] animate-pulse'
+    ? 'bg-violet-500 animate-pulse'
     : dirty
       ? 'bg-amber-400'
       : selectedNote
-        ? 'bg-emerald-400'
-        : 'bg-slate-500';
+        ? 'bg-emerald-500'
+        : 'bg-slate-400';
 
   return (
-    <div className="nt-root relative min-h-screen overflow-x-hidden bg-[#060B16] text-white">
+    <div className="relative min-h-screen overflow-x-hidden text-slate-900">
       <style>{styles}</style>
       <Backdrop />
 
@@ -662,70 +639,69 @@ export default function Notes() {
         onConfirm={runConfirm}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:px-8">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-4 pb-28 sm:px-6 sm:py-6 lg:px-8">
 
         {/* HEADER */}
-        <div className="nt-rise mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="nt-rise mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#22D3EE]/20 bg-[#22D3EE]/10 px-3 py-1 text-xs font-medium text-[#67E8F9]">
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-[11px] font-medium text-violet-700">
               <NotebookPen size={13} />
               Learning resources
             </p>
 
-            <h1 className="bg-gradient-to-b from-white via-white to-slate-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               My notes
             </h1>
 
-            <p className="mt-3 max-w-md text-slate-300">
+            <p className="mt-1 max-w-md text-xs text-slate-500 sm:text-sm">
               Create, organise and keep your study notes in one place.
             </p>
           </div>
 
           <button
             onClick={createNote}
-            className={`${btnPrimary} flex items-center justify-center gap-2 px-6 py-3.5 text-sm`}
+            className={`${btnPrimary} flex items-center justify-center gap-2 px-5 py-2.5 text-sm`}
           >
-            <Plus size={18} />
+            <Plus size={17} />
             Create note
           </button>
         </div>
 
         {error && !showEditor && (
-          <div className="nt-pop mb-5 flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3.5 text-sm text-rose-200">
-            <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-400" />
+          <div className="nt-pop mb-4 flex items-start gap-2.5 rounded-2xl bg-rose-100 p-3 text-sm text-rose-700">
+            <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-500" />
             {error}
           </div>
         )}
 
         {/* TOOLBAR */}
-        <div className="mb-5">
+        <div className="mb-4">
           <div className="relative">
             <Search
-              size={18}
+              size={17}
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search your notes..."
-              className={`${inputStyle} h-12 rounded-full pl-11 pr-11`}
+              className={`${inputStyle} h-11 rounded-full pl-11 pr-11`}
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700"
               >
                 <X size={16} />
               </button>
             )}
           </div>
 
-          {/* Subject filter chips */}
           <div
             role="tablist"
             aria-label="Filter notes by subject"
-            className="nt-chips -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+            className="nt-chips -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
           >
             {chips.map((chip) => {
               const active = filterSubject === chip.id;
@@ -736,16 +712,16 @@ export default function Notes() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilterSubject(chip.id)}
-                  className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                  className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                     active
-                      ? 'border-transparent bg-gradient-to-r from-[#22D3EE] to-sky-500 text-[#04101A] shadow-lg shadow-[#22D3EE]/20'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+                      ? 'border-transparent bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white shadow-[0_10px_20px_-10px_rgba(91,75,214,0.7)]'
+                      : 'border-violet-100 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700'
                   }`}
                 >
                   {chip.label}
                   <span
-                    className={`rounded-full px-1.5 text-xs tabular-nums ${
-                      active ? 'bg-black/15' : 'bg-white/10 text-slate-400'
+                    className={`rounded-full px-1.5 text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-violet-50 text-slate-500'
                     }`}
                   >
                     {chip.count}
@@ -756,11 +732,11 @@ export default function Notes() {
           </div>
         </div>
 
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between">
           {loading ? (
             <Skeleton className="h-4 w-16" />
           ) : (
-            <p className="text-sm text-slate-400">
+            <p className="text-xs text-slate-500 sm:text-sm">
               {filteredNotes.length} {filteredNotes.length === 1 ? 'note' : 'notes'}
             </p>
           )}
@@ -769,7 +745,7 @@ export default function Notes() {
         {/* NOTES */}
         {loading ? (
           <div
-            className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
             aria-busy="true"
             aria-label="Loading your notes"
           >
@@ -778,19 +754,19 @@ export default function Notes() {
             ))}
           </div>
         ) : filteredNotes.length === 0 ? (
-          <div className={`${glass} nt-pop flex min-h-[320px] flex-col items-center justify-center rounded-3xl px-5 text-center`}>
-            <div className="relative mb-5 h-16 w-16">
-              <div className="absolute inset-0 rounded-full bg-[#22D3EE]/30 blur-xl" />
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-[#22D3EE]/20 bg-[#22D3EE]/10 text-[#67E8F9]">
-                <FileText size={28} />
+          <div className={`${glass} nt-pop flex min-h-[280px] flex-col items-center justify-center rounded-3xl px-5 text-center`}>
+            <div className="relative mb-4 h-14 w-14">
+              <div className="absolute inset-0 rounded-full bg-violet-200/60 blur-xl" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-100 bg-violet-50 text-violet-600">
+                <FileText size={26} />
               </div>
             </div>
 
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
               {filtering ? 'No matching notes' : 'Your notebook is empty'}
             </h2>
 
-            <p className="mt-2 max-w-sm text-sm text-slate-300">
+            <p className="mt-1.5 max-w-sm text-xs text-slate-500 sm:text-sm">
               {filtering
                 ? 'Try changing your search or subject filter.'
                 : 'Create your first note and start organising your learning.'}
@@ -799,15 +775,15 @@ export default function Notes() {
             {!filtering && (
               <button
                 onClick={createNote}
-                className={`${btnPrimary} mt-6 inline-flex items-center gap-2 px-6 py-3 text-sm`}
+                className={`${btnPrimary} mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm`}
               >
-                <Plus size={17} />
+                <Plus size={16} />
                 Create your first note
               </button>
             )}
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredNotes.map((note, i) => {
               const accent = accentFor(note.subject_id);
               const words = wordsIn(note.content);
@@ -817,44 +793,44 @@ export default function Notes() {
                   key={note.id}
                   onClick={() => openNote(note)}
                   style={{ animationDelay: `${Math.min(i, 8) * 55}ms` }}
-                  className={`nt-card nt-rise group relative min-h-[210px] rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px text-left transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22D3EE]/30 ${accent.edge}`}
+                  className={`nt-rise group relative min-h-[200px] rounded-3xl border border-white/70 bg-white p-5 text-left shadow-[0_12px_32px_-16px_rgba(91,75,214,0.28)] transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-500/30 ${accent.edge}`}
                 >
-                  <div className={`nt-card-glow pointer-events-none absolute -inset-1 -z-10 rounded-3xl opacity-0 blur-2xl transition-opacity duration-300 ${accent.glow}`} />
+                  <div className={`pointer-events-none absolute -inset-1 -z-10 rounded-3xl opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100 ${accent.glow}`} />
 
-                  <div className={`${glass} flex h-full min-h-[208px] flex-col rounded-2xl p-5 transition-colors group-hover:bg-white/[0.07]`}>
-                    <div className="mb-4 flex items-start justify-between">
-                      <div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${accent.tile}`}>
-                        <FileText size={19} />
+                  <div className="flex h-full flex-col">
+                    <div className="mb-3 flex items-start justify-between">
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${accent.tile}`}>
+                        <FileText size={18} />
                       </div>
 
-                      <span className="text-xs text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         {formatDate(note.updated_at || note.created_at)}
                       </span>
                     </div>
 
-                    <h3 className="mb-2 line-clamp-1 text-lg font-semibold text-white">
+                    <h3 className="mb-1.5 line-clamp-1 text-base font-semibold text-slate-900 sm:text-lg">
                       {note.title || 'Untitled note'}
                     </h3>
 
-                    <p className="line-clamp-3 flex-1 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                    <p className="line-clamp-3 flex-1 whitespace-pre-wrap text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">
                       {note.content || 'No content yet.'}
                     </p>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs text-slate-200">
-                        <BookOpen size={12} className="text-[#22D3EE]" />
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-violet-100 pt-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50 px-2.5 py-1 text-[11px] text-violet-700">
+                        <BookOpen size={11} />
                         {getSubjectName(note.subject_id)}
                       </span>
 
                       {note.topic_id && (
-                        <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-xs text-violet-200">
+                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] text-sky-700">
                           {getTopicName(note.topic_id)}
                         </span>
                       )}
 
                       {words > 0 && (
-                        <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-slate-400">
-                          <Clock size={12} />
+                        <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-slate-400">
+                          <Clock size={11} />
                           {Math.max(1, Math.ceil(words / 200))} min read
                         </span>
                       )}
@@ -867,34 +843,32 @@ export default function Notes() {
         )}
       </div>
 
-      {/* EDITOR
-          z-[70] keeps it above the mobile bottom navigation, and 100dvh keeps the footer
-          (with the Save button) above the phone browser's address bar. */}
+      {/* EDITOR */}
       {showEditor && (
-        <div className="nt-fade fixed inset-0 z-[70] flex items-center justify-center bg-[#02050B]/80 p-0 backdrop-blur-md sm:p-5">
+        <div className="nt-fade fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:p-5">
           <div
             role="dialog"
             aria-modal="true"
             aria-label={selectedNote ? 'Edit note' : 'New note'}
-            className="nt-pop flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-[#0B1220] shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:h-[90vh] sm:rounded-3xl sm:border sm:border-white/10"
+            className="nt-pop flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-[0_24px_80px_rgba(91,75,214,0.25)] sm:h-[90vh] sm:rounded-3xl sm:border sm:border-violet-100"
           >
 
-            {/* Header: Save is always reachable here too */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-3">
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-violet-100 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   onClick={requestClose}
-                  className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-xl border border-violet-100 bg-white p-2 text-slate-500 transition hover:bg-violet-50 hover:text-slate-700"
                   aria-label="Back to notes"
                 >
-                  <ArrowLeft size={19} />
+                  <ArrowLeft size={18} />
                 </button>
 
                 <div className="min-w-0">
-                  <h2 className="truncate font-semibold text-white">
+                  <h2 className="truncate text-sm font-semibold text-slate-900 sm:text-base">
                     {selectedNote ? 'Edit note' : 'New note'}
                   </h2>
-                  <p className="flex items-center gap-1.5 text-xs text-slate-400" aria-live="polite">
+                  <p className="flex items-center gap-1.5 text-[11px] text-slate-500" aria-live="polite">
                     <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
                     {statusLabel}
                   </p>
@@ -906,14 +880,14 @@ export default function Notes() {
                   <button
                     onClick={requestDelete}
                     disabled={deleting || saving}
-                    className="rounded-xl p-2.5 text-rose-400 transition hover:bg-rose-500/10 disabled:opacity-50"
+                    className="rounded-xl p-2 text-rose-500 transition hover:bg-rose-50 disabled:opacity-50"
                     aria-label="Delete note"
                     title="Delete note"
                   >
                     {deleting ? (
-                      <Loader2 size={19} className="animate-spin" />
+                      <Loader2 size={18} className="animate-spin" />
                     ) : (
-                      <Trash2 size={19} />
+                      <Trash2 size={18} />
                     )}
                   </button>
                 )}
@@ -921,28 +895,28 @@ export default function Notes() {
                 <button
                   onClick={() => saveNote(false)}
                   disabled={saving || deleting}
-                  className={`${btnPrimary} flex items-center gap-2 px-4 py-2.5 text-sm`}
+                  className={`${btnPrimary} flex items-center gap-2 px-4 py-2 text-xs sm:text-sm`}
                   title="Save note (Ctrl+S saves and keeps writing)"
                 >
                   {saving ? (
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={15} className="animate-spin" />
                   ) : (
-                    <Save size={16} />
+                    <Save size={15} />
                   )}
                   Save
                 </button>
 
                 <button
                   onClick={requestClose}
-                  className="hidden rounded-xl p-2.5 text-slate-300 transition hover:bg-white/10 hover:text-white sm:block"
+                  className="hidden rounded-xl p-2 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700 sm:block"
                   aria-label="Close"
                 >
-                  <X size={19} />
+                  <X size={18} />
                 </button>
               </div>
             </div>
 
-            <div className="grid shrink-0 gap-3 border-b border-white/10 p-4 sm:grid-cols-2 sm:px-6">
+            <div className="grid shrink-0 gap-2.5 border-b border-violet-100 p-3 sm:grid-cols-2 sm:px-6">
               <select
                 value={subjectId}
                 onChange={(event) => {
@@ -951,7 +925,7 @@ export default function Notes() {
                 }}
                 className={inputStyle}
               >
-                <option className={optionClass} value="">General note — no subject</option>
+                <option className={optionClass} value="">General note � no subject</option>
                 {subjects.map((subject) => (
                   <option className={optionClass} key={subject.id} value={subject.id}>
                     {subject.name}
@@ -974,30 +948,29 @@ export default function Notes() {
               </select>
             </div>
 
-            <div className="nt-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-7">
+            <div className="nt-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-8 sm:py-6">
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Note title..."
-                className="mb-5 w-full bg-transparent text-2xl font-bold text-white outline-none placeholder:text-slate-600 sm:text-4xl"
+                className="mb-4 w-full bg-transparent text-xl font-bold text-slate-900 outline-none placeholder:text-slate-300 sm:text-3xl"
               />
 
               <textarea
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 placeholder="Start writing your study notes..."
-                className="min-h-[50vh] w-full resize-none bg-transparent text-base leading-8 text-slate-200 outline-none placeholder:text-slate-600"
+                className="min-h-[50vh] w-full resize-none bg-transparent text-sm leading-7 text-slate-700 outline-none placeholder:text-slate-300 sm:text-base sm:leading-8"
               />
             </div>
 
-            {/* Footer: always visible, never covered by the mobile navigation */}
-            <div className="shrink-0 border-t border-white/10 bg-[#0B1220] px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] sm:px-6 sm:py-4">
+            <div className="shrink-0 border-t border-violet-100 bg-violet-50/50 px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-20px_rgba(91,75,214,0.3)] sm:px-6 sm:py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="w-fit rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
+                  <span className="w-fit rounded-full border border-violet-100 bg-white px-3 py-1 text-[11px] text-slate-600">
                     {wordCount} {wordCount === 1 ? 'word' : 'words'}
                   </span>
-                  <span className="hidden text-xs text-slate-500 lg:inline">
+                  <span className="hidden text-[11px] text-slate-400 lg:inline">
                     Tip: press Ctrl+S to save and keep writing
                   </span>
                 </div>
@@ -1005,12 +978,12 @@ export default function Notes() {
                 <button
                   onClick={() => saveNote(false)}
                   disabled={saving || deleting}
-                  className={`${btnPrimary} flex shrink-0 items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8`}
+                  className={`${btnPrimary} flex shrink-0 items-center justify-center gap-2 px-6 py-2.5 text-sm`}
                 >
                   {saving ? (
-                    <Loader2 size={17} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <Save size={17} />
+                    <Save size={16} />
                   )}
                   {saving ? 'Saving...' : 'Save note'}
                 </button>

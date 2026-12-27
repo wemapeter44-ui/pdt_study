@@ -1,4 +1,4 @@
-﻿import {
+import {
   useEffect, useState, useRef, useCallback
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +11,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 
-/* ---------- confirm dialog (built into this file) ---------- */
+/* ---------- confirm dialog ---------- */
 
 const confirmStyles = `
 @keyframes cd-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -23,8 +23,6 @@ const confirmStyles = `
 @media (prefers-reduced-motion: reduce) { .cd-fade, .cd-pop { animation: none !important; } }
 `;
 
-// confirm({ title, message, confirmText, cancelText, tone: 'default' | 'danger' | 'success', hideCancel })
-// resolves to true when the confirm button is pressed, false otherwise.
 function ConfirmDialog({ dialog, onClose }) {
   const {
     title = 'Are you sure?',
@@ -45,7 +43,6 @@ function ConfirmDialog({ dialog, onClose }) {
     const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow = 'hidden';
-    // For destructive actions the safe button gets focus first
     (danger && !hideCancel ? cancelRef : confirmRef).current?.focus();
 
     function onKeyDown(event) {
@@ -82,23 +79,20 @@ function ConfirmDialog({ dialog, onClose }) {
   const Icon = danger ? AlertCircle : success ? CheckCircle2 : Info;
 
   const iconStyle = danger
-    ? 'border-rose-400/30 bg-rose-500/15 text-rose-300'
+    ? 'border-rose-200 bg-rose-100 text-rose-600'
     : success
-      ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
-      : 'border-[#22D3EE]/30 bg-[#22D3EE]/15 text-[#67E8F9]';
-
-  const glowStyle = danger ? 'bg-rose-500/40' : success ? 'bg-emerald-500/40' : 'bg-[#22D3EE]/40';
+      ? 'border-emerald-200 bg-emerald-100 text-emerald-600'
+      : 'border-violet-200 bg-violet-100 text-violet-600';
 
   const confirmStyle = danger
-    ? 'bg-gradient-to-r from-rose-500 to-orange-500 shadow-rose-500/25 hover:shadow-rose-500/40'
+    ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-rose-500/25 hover:shadow-rose-500/40'
     : success
-      ? 'bg-gradient-to-r from-emerald-400 to-cyan-500 shadow-emerald-500/25 hover:shadow-emerald-500/40'
-      : 'bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 shadow-[#22D3EE]/25 hover:shadow-[#22D3EE]/40';
+      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-emerald-500/25 hover:shadow-emerald-500/40'
+      : 'bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white shadow-violet-500/25 hover:shadow-violet-500/40';
 
   return (
     <div
-      className="cd-fade fixed inset-0 z-[100] flex items-end justify-center bg-[#02050B]/75 backdrop-blur-sm sm:items-center sm:p-4"
-      style={{ fontFamily: "'Outfit', ui-sans-serif, system-ui, sans-serif" }}
+      className="cd-fade fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose(false);
       }}
@@ -110,61 +104,54 @@ function ConfirmDialog({ dialog, onClose }) {
         aria-modal="true"
         aria-labelledby="cd-title"
         aria-describedby={message ? 'cd-message' : undefined}
-        className="cd-pop w-full max-w-md rounded-t-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px sm:rounded-3xl"
+        className="cd-pop w-full max-w-md rounded-t-3xl border border-white/70 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-[0_24px_80px_rgba(91,75,214,0.25)] sm:rounded-3xl sm:p-7"
       >
-        <div className="rounded-t-3xl bg-[#0B1220] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:rounded-3xl sm:p-7">
-          <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
 
-          <div className="flex items-start gap-4">
-            <div className="relative shrink-0">
-              <div className={`absolute inset-0 rounded-2xl blur-lg ${glowStyle}`} />
-              <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border ${iconStyle}`}>
-                <Icon size={22} />
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1 pt-0.5">
-              <h2 id="cd-title" className="text-lg font-bold text-white">
-                {title}
-              </h2>
-
-              {message && (
-                <p id="cd-message" className="mt-1.5 text-sm leading-6 text-slate-300">
-                  {message}
-                </p>
-              )}
-            </div>
+        <div className="flex items-start gap-4">
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${iconStyle}`}>
+            <Icon size={22} />
           </div>
 
-          <div className={`mt-7 grid gap-3 ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            {!hideCancel && (
-              <button
-                ref={cancelRef}
-                type="button"
-                onClick={() => onClose(false)}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-slate-200 outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
-              >
-                {cancelText}
-              </button>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 id="cd-title" className="text-lg font-bold text-slate-900">
+              {title}
+            </h2>
+
+            {message && (
+              <p id="cd-message" className="mt-1.5 text-sm leading-6 text-slate-500">
+                {message}
+              </p>
             )}
-
-            <button
-              ref={confirmRef}
-              type="button"
-              onClick={() => onClose(true)}
-              className={`rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg outline-none transition-all hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white/70 active:translate-y-0 ${confirmStyle}`}
-            >
-              {confirmText}
-            </button>
           </div>
+        </div>
+
+        <div className={`mt-7 grid gap-3 ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {!hideCancel && (
+            <button
+              ref={cancelRef}
+              type="button"
+              onClick={() => onClose(false)}
+              className="rounded-full border border-violet-100 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-violet-500"
+            >
+              {cancelText}
+            </button>
+          )}
+
+          <button
+            ref={confirmRef}
+            type="button"
+            onClick={() => onClose(true)}
+            className={`rounded-full px-4 py-3 text-sm font-semibold shadow-lg outline-none transition-all hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-violet-500 active:translate-y-0 ${confirmStyle}`}
+          >
+            {confirmText}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-// const [confirm, confirmDialog] = useConfirm();
-// ... render {confirmDialog} once in the component, then: if (await confirm({...})) { ... }
 function useConfirm() {
   const [dialog, setDialog] = useState(null);
   const resolver = useRef(null);
@@ -178,7 +165,6 @@ function useConfirm() {
 
   const confirm = useCallback((options) => {
     return new Promise((resolve) => {
-      // A newer question replaces an unanswered older one (treated as "cancel")
       resolver.current?.(false);
       resolver.current = resolve;
       setDialog(typeof options === 'string' ? { message: options } : options || {});
@@ -192,36 +178,23 @@ function useConfirm() {
   return [confirm, element];
 }
 
-/* ---------- local styles (self-contained, no extra files needed) ---------- */
-// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
+/* ---------- styles ---------- */
 const glass =
-  'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)] text-white';
+  'bg-white/90 backdrop-blur-xl border border-white/70 shadow-[0_12px_32px_-16px_rgba(91,75,214,0.28)] text-slate-900';
 
 const btnPrimary =
-  'sd-shine relative overflow-hidden bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-[#22D3EE]/20 transition-all hover:shadow-[#22D3EE]/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0';
+  'sd-shine relative overflow-hidden bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white font-semibold rounded-full shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2';
 
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.sd-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.sd-grid {
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-          mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-}
-@keyframes sd-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
 @keyframes sd-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes sd-pop { from { opacity: 0; transform: scale(.96) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sd-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.sd-orb { animation: sd-float 14s ease-in-out infinite; }
 .sd-rise { animation: sd-rise .55s cubic-bezier(.2,.7,.2,1) both; }
 .sd-pop { animation: sd-pop .3s cubic-bezier(.2,.7,.2,1) both; }
 .sd-fade { animation: sd-fade .25s ease both; }
 .sd-skel {
-  background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 75%);
+  background: linear-gradient(90deg, rgba(124,108,240,.08) 25%, rgba(124,108,240,.18) 50%, rgba(124,108,240,.08) 75%);
   background-size: 200% 100%;
   animation: sd-skel 1.6s ease-in-out infinite;
 }
@@ -229,10 +202,11 @@ const styles = `
   content: ''; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent);
   transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
+  pointer-events: none;
 }
 .sd-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
 @media (prefers-reduced-motion: reduce) {
-  .sd-orb, .sd-rise, .sd-pop, .sd-fade, .sd-skel { animation: none !important; }
+  .sd-rise, .sd-pop, .sd-fade, .sd-skel { animation: none !important; }
   .sd-shine::before { transition: none; }
 }
 `;
@@ -240,10 +214,9 @@ const styles = `
 function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="sd-grid absolute inset-0" />
-      <div className="sd-orb absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" />
-      <div className="sd-orb absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-violet-600/20 blur-[120px]" style={{ animationDelay: '-5s' }} />
-      <div className="sd-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[120px]" style={{ animationDelay: '-9s' }} />
+      <div className="absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#C4B5FD]/40 blur-[120px]" />
+      <div className="absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-[#8B7CF6]/25 blur-[120px]" />
+      <div className="absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-[#A5B4FC]/25 blur-[120px]" />
     </div>
   );
 }
@@ -254,10 +227,10 @@ function Skeleton({ className = '' }) {
 
 function Shell({ children }) {
   return (
-    <div className="sd-root relative min-h-screen overflow-x-hidden bg-[#060B16] text-white">
+    <div className="relative min-h-screen overflow-x-hidden text-slate-900">
       <style>{styles}</style>
       <Backdrop />
-      <main className="relative z-10 mx-auto w-full max-w-5xl space-y-8 px-4 py-6 pb-24 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto w-full max-w-5xl space-y-6 px-4 py-4 pb-28 sm:px-6 sm:py-6">
         {children}
       </main>
     </div>
@@ -268,10 +241,10 @@ function BackLink() {
   return (
     <Link
       to="/subjects"
-      className="group inline-flex items-center gap-2 text-sm text-slate-300 transition-colors hover:text-white"
+      className="group inline-flex items-center gap-2 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 sm:text-sm"
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-all group-hover:-translate-x-0.5 group-hover:bg-white/10">
-        <ArrowLeft size={16} />
+      <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-violet-100 bg-white transition-all group-hover:-translate-x-0.5 group-hover:bg-violet-50">
+        <ArrowLeft size={15} />
       </span>
       Back to subjects
     </Link>
@@ -389,14 +362,13 @@ export default function SubjectDetail() {
     setDeleting(null);
   }
 
-  /* ---------- LOADING (skeleton) ---------- */
   if (loading) {
     return (
       <Shell>
-        <div aria-busy="true" aria-label="Loading subject" className="space-y-8">
+        <div aria-busy="true" aria-label="Loading subject" className="space-y-6">
           <Skeleton className="h-8 w-40" />
 
-          <div className={`${glass} flex items-center gap-4 rounded-3xl p-6`}>
+          <div className={`${glass} flex items-center gap-4 rounded-3xl p-5 sm:p-6`}>
             <Skeleton className="h-14 w-14 shrink-0 !rounded-2xl" />
             <div className="flex-1">
               <Skeleton className="h-3 w-28" />
@@ -405,17 +377,17 @@ export default function SubjectDetail() {
           </div>
 
           <div>
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between">
               <div>
                 <Skeleton className="h-5 w-20" />
                 <Skeleton className="mt-2 h-3 w-16" />
               </div>
-              <Skeleton className="h-11 w-32 !rounded-xl" />
+              <Skeleton className="h-10 w-32 !rounded-full" />
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {[1, 2, 3, 4].map((n) => (
-                <div key={n} className={`${glass} flex items-center gap-3 rounded-2xl p-4`}>
+                <div key={n} className={`${glass} flex items-center gap-3 rounded-3xl p-4`}>
                   <Skeleton className="h-10 w-10 shrink-0 !rounded-xl" />
                   <div className="flex-1">
                     <Skeleton className="h-4 w-1/2" />
@@ -430,17 +402,16 @@ export default function SubjectDetail() {
     );
   }
 
-  /* ---------- NOT FOUND ---------- */
   if (!subject) {
     return (
       <Shell>
         <BackLink />
 
         <div className={`${glass} sd-pop rounded-3xl px-5 py-14 text-center`}>
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/25 bg-rose-400/10 text-rose-300">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-200 bg-rose-100 text-rose-600">
             <AlertCircle size={26} />
           </div>
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-slate-500">
             {error || 'Subject unavailable.'}
           </p>
         </div>
@@ -448,7 +419,7 @@ export default function SubjectDetail() {
     );
   }
 
-  const color = subject.color || '#22D3EE';
+  const color = subject.color || '#8B7CF6';
 
   return (
     <Shell>
@@ -458,39 +429,26 @@ export default function SubjectDetail() {
       </div>
 
       {/* SUBJECT HEADER */}
-      <section
-        className="sd-rise rounded-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px"
-        style={{ animationDelay: '60ms' }}
-      >
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-6 backdrop-blur-xl sm:p-8">
+      <section className="sd-rise" style={{ animationDelay: '60ms' }}>
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#8B7CF6] via-[#7C6CF0] to-[#5B4BD6] p-5 text-white shadow-[0_18px_36px_-18px_rgba(91,75,214,0.75)] sm:p-7">
           <div
             className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full opacity-40 blur-3xl"
             style={{ backgroundColor: color }}
           />
 
-          <div className="relative flex items-center gap-5">
+          <div className="relative flex items-center gap-4 sm:gap-5">
             <div className="relative shrink-0">
-              <div
-                className="absolute inset-0 rounded-2xl opacity-60 blur-lg"
-                style={{ backgroundColor: color }}
-              />
-              <div
-                className="relative flex h-16 w-16 items-center justify-center rounded-2xl"
-                style={{
-                  backgroundColor: `${color}30`,
-                  color,
-                  boxShadow: `inset 0 0 0 1px ${color}55`,
-                }}
-              >
-                <BookOpen size={28} />
+              <div className="absolute inset-0 rounded-2xl bg-white/25 blur-lg" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/30 sm:h-16 sm:w-16">
+                <BookOpen size={26} />
               </div>
             </div>
 
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-300">
+              <p className="text-[11px] font-medium text-violet-100 sm:text-xs">
                 Subject workspace
               </p>
-              <h1 className="mt-1 break-words bg-gradient-to-b from-white to-slate-300 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl">
+              <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-white sm:text-4xl">
                 {subject.name}
               </h1>
             </div>
@@ -500,64 +458,64 @@ export default function SubjectDetail() {
 
       {/* TOPICS */}
       <section>
-        <div className="mb-5 flex items-end justify-between gap-3">
+        <div className="mb-4 flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-white">Topics</h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">Topics</h2>
+            <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
               {topics.length} {topics.length === 1 ? 'topic' : 'topics'}
             </p>
           </div>
 
           <button
             onClick={() => setShowForm(true)}
-            className={`${btnPrimary} inline-flex items-center gap-2 px-5 py-3 text-sm`}
+            className={`${btnPrimary} inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm`}
           >
-            <Plus size={17} /> Add topic
+            <Plus size={16} /> Add topic
           </button>
         </div>
 
         {error && (
-          <div className="sd-pop mb-4 flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3.5 text-sm text-rose-200">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-400" />
+          <div className="sd-pop mb-4 flex items-start gap-2.5 rounded-2xl bg-rose-100 p-3.5 text-sm text-rose-700">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-500" />
             {error}
           </div>
         )}
 
         {topics.length === 0 ? (
-          <div className={`${glass} sd-pop rounded-3xl px-5 py-14 text-center`}>
-            <div className="relative mx-auto mb-5 h-16 w-16">
-              <div className="absolute inset-0 rounded-full bg-[#22D3EE]/30 blur-xl" />
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-[#22D3EE]/20 bg-[#22D3EE]/10 text-[#67E8F9]">
-                <BookOpen size={28} />
+          <div className={`${glass} sd-pop rounded-3xl px-5 py-12 text-center`}>
+            <div className="relative mx-auto mb-4 h-14 w-14">
+              <div className="absolute inset-0 rounded-full bg-violet-200/60 blur-xl" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-100 bg-violet-50 text-violet-600">
+                <BookOpen size={25} />
               </div>
             </div>
-            <h3 className="text-lg font-semibold text-white">No topics yet</h3>
-            <p className="mt-2 text-sm text-slate-300">
+            <h3 className="text-base font-semibold text-slate-900 sm:text-lg">No topics yet</h3>
+            <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">
               Add your first topic to organise this subject.
             </p>
             <button
               onClick={() => setShowForm(true)}
-              className={`${btnPrimary} mt-6 inline-flex items-center gap-2 px-6 py-3 text-sm`}
+              className={`${btnPrimary} mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm`}
             >
-              <Plus size={16} />
+              <Plus size={15} />
               Add your first topic
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {topics.map((topic, index) => (
               <div
                 key={topic.id}
                 style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
-                className="sd-rise group rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px transition-all duration-300 hover:-translate-y-0.5 hover:from-[#22D3EE]/45"
+                className="sd-rise group transition-all duration-300 hover:-translate-y-0.5"
               >
-                <div className={`${glass} flex items-center gap-3 rounded-2xl p-3.5 pr-2 transition-colors group-hover:bg-white/[0.07] sm:p-4 sm:pr-3`}>
+                <div className={`${glass} flex items-center gap-3 rounded-3xl p-3 pr-2 sm:p-3.5 sm:pr-3`}>
                   <Link
                     to={`/topics/${topic.id}`}
-                    className="flex min-w-0 flex-1 items-center gap-4"
+                    className="flex min-w-0 flex-1 items-center gap-3.5"
                   >
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold tabular-nums"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold tabular-nums sm:h-11 sm:w-11 sm:text-sm"
                       style={{
                         backgroundColor: `${color}20`,
                         color,
@@ -567,12 +525,12 @@ export default function SubjectDetail() {
                       {String(index + 1).padStart(2, '0')}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="break-words font-semibold text-white">{topic.name}</p>
-                      <p className="mt-1 text-xs text-slate-300">Open learning workspace</p>
+                      <p className="break-words text-sm font-semibold text-slate-900 sm:text-base">{topic.name}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">Open learning workspace</p>
                     </div>
                     <ChevronRight
-                      size={18}
-                      className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-white"
+                      size={17}
+                      className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-violet-600"
                     />
                   </Link>
 
@@ -580,11 +538,11 @@ export default function SubjectDetail() {
                     onClick={() => handleDeleteTopic(topic.id)}
                     disabled={deleting === topic.id}
                     aria-label={`Delete ${topic.name}`}
-                    className="rounded-xl p-2.5 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
+                    className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50 sm:p-2.5"
                   >
                     {deleting === topic.id
-                      ? <Loader2 size={17} className="animate-spin" />
-                      : <Trash2 size={17} />}
+                      ? <Loader2 size={16} className="animate-spin" />
+                      : <Trash2 size={16} />}
                   </button>
                 </div>
               </div>
@@ -595,69 +553,67 @@ export default function SubjectDetail() {
 
       {/* ADD TOPIC MODAL */}
       {showForm && (
-        <div className="sd-fade fixed inset-0 z-50 flex items-center justify-center bg-[#02050B]/80 px-4 backdrop-blur-md">
-          <div className="sd-pop w-full max-w-md rounded-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px">
-            <div className="rounded-3xl bg-[#0B1220]/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-7">
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <div className="absolute inset-0 rounded-xl bg-[#22D3EE]/40 blur-md" />
-                    <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-violet-500 text-white">
-                      <Plus size={19} />
-                    </div>
+        <div className="sd-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-sm">
+          <div className="sd-pop w-full max-w-md rounded-3xl border border-white/70 bg-white p-5 text-slate-900 shadow-[0_24px_80px_rgba(91,75,214,0.25)] sm:p-7">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="absolute inset-0 rounded-xl bg-violet-300/50 blur-md" />
+                  <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white">
+                    <Plus size={18} />
                   </div>
-                  <h2 className="text-lg font-bold text-white">Add a topic</h2>
                 </div>
+                <h2 className="text-base font-bold text-slate-900 sm:text-lg">Add a topic</h2>
+              </div>
 
+              <button
+                onClick={() => {
+                  setShowForm(false);
+                  setTopicName('');
+                }}
+                aria-label="Close"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddTopic}>
+              <label htmlFor="topicName" className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">
+                Topic name
+              </label>
+              <input
+                id="topicName"
+                value={topicName}
+                onChange={e => setTopicName(e.target.value)}
+                placeholder="e.g. Introduction to Algebra"
+                maxLength={100}
+                required
+                autoFocus
+                className="w-full rounded-2xl border border-violet-100 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15"
+              />
+
+              <div className="mt-5 flex justify-end gap-2.5">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowForm(false);
                     setTopicName('');
                   }}
-                  aria-label="Close"
-                  className="rounded-lg p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-full border border-violet-100 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-violet-50 sm:text-sm"
                 >
-                  <X size={19} />
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !topicName.trim()}
+                  className={`${btnPrimary} flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm`}
+                >
+                  {saving && <Loader2 size={15} className="animate-spin" />}
+                  {saving ? 'Saving...' : 'Save topic'}
                 </button>
               </div>
-
-              <form onSubmit={handleAddTopic}>
-                <label htmlFor="topicName" className="mb-2 block text-sm font-medium text-slate-200">
-                  Topic name
-                </label>
-                <input
-                  id="topicName"
-                  value={topicName}
-                  onChange={e => setTopicName(e.target.value)}
-                  placeholder="e.g. Introduction to Algebra"
-                  maxLength={100}
-                  required
-                  autoFocus
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm text-white outline-none transition-all [color-scheme:dark] placeholder:text-slate-500 focus:border-[#22D3EE]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#22D3EE]/10"
-                />
-
-                <div className="mt-6 flex justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false);
-                      setTopicName('');
-                    }}
-                    className="rounded-xl border border-white/10 bg-white/[0.05] px-5 py-3 text-sm font-medium text-slate-200 transition hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving || !topicName.trim()}
-                    className={`${btnPrimary} flex items-center gap-2 px-5 py-3 text-sm`}
-                  >
-                    {saving && <Loader2 size={16} className="animate-spin" />}
-                    {saving ? 'Saving...' : 'Save topic'}
-                  </button>
-                </div>
-              </form>
-            </div>
+            </form>
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-﻿import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 const ConfirmContext = createContext(null);
@@ -69,7 +69,7 @@ export default function ConfirmProvider({ children }) {
 
       {dialog && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close(false);
           }}
@@ -80,14 +80,16 @@ export default function ConfirmProvider({ children }) {
             aria-modal="true"
             aria-labelledby="pdt-confirm-title"
             aria-describedby="pdt-confirm-message"
-            className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111B2B] p-5 shadow-2xl shadow-black/50"
+            className="w-full max-w-sm rounded-3xl border border-white/70 bg-white p-5 text-slate-900 shadow-[0_24px_60px_-16px_rgba(91,75,214,0.35)]"
           >
             <div className="mb-4 flex items-start justify-between">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                dialog.danger
-                  ? 'bg-rose-500/10 text-rose-400'
-                  : 'bg-[#22D3EE]/10 text-[#22D3EE]'
-              }`}>
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+                  dialog.danger
+                    ? 'bg-rose-100 text-rose-600'
+                    : 'bg-violet-100 text-violet-600'
+                }`}
+              >
                 <AlertTriangle size={22} />
               </div>
 
@@ -95,7 +97,7 @@ export default function ConfirmProvider({ children }) {
                 type="button"
                 onClick={() => close(false)}
                 aria-label="Close confirmation"
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700"
               >
                 <X size={18} />
               </button>
@@ -103,14 +105,14 @@ export default function ConfirmProvider({ children }) {
 
             <h2
               id="pdt-confirm-title"
-              className="text-lg font-semibold text-white"
+              className="text-lg font-semibold text-slate-900"
             >
               {dialog.title}
             </h2>
 
             <p
               id="pdt-confirm-message"
-              className="mt-2 text-sm leading-6 text-slate-400"
+              className="mt-2 text-sm leading-6 text-slate-500"
             >
               {dialog.message}
             </p>
@@ -119,7 +121,7 @@ export default function ConfirmProvider({ children }) {
               <button
                 type="button"
                 onClick={() => close(false)}
-                className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+                className="flex-1 rounded-full border border-violet-100 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-violet-50"
               >
                 {dialog.cancelText}
               </button>
@@ -127,10 +129,10 @@ export default function ConfirmProvider({ children }) {
               <button
                 type="button"
                 onClick={() => close(true)}
-                className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white transition ${
+                className={`flex-1 rounded-full px-4 py-3 text-sm font-semibold text-white transition ${
                   dialog.danger
-                    ? 'bg-rose-600 hover:bg-rose-500'
-                    : 'bg-[#0891B2] hover:bg-[#0E7490]'
+                    ? 'bg-gradient-to-r from-rose-500 to-orange-500 shadow-lg shadow-rose-500/25 hover:brightness-105'
+                    : 'bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] shadow-lg shadow-violet-500/25 hover:brightness-105'
                 }`}
               >
                 {dialog.confirmText}

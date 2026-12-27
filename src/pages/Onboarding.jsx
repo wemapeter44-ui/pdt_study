@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -16,41 +16,21 @@ import {
   Check,
 } from 'lucide-react';
 
-/* ---------- local styles (self-contained, no extra files needed) ---------- */
-// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.ob-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.ob-grid {
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 30%, transparent 100%);
-          mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 30%, transparent 100%);
-}
 @keyframes ob-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
 @keyframes ob-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes ob-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 .ob-orb { animation: ob-float 14s ease-in-out infinite; }
 .ob-rise { animation: ob-rise .65s cubic-bezier(.2,.7,.2,1) both; }
 .ob-pop { animation: ob-pop .25s ease both; }
-.ob-shine::before {
-  content: ''; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
-  transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
-}
-.ob-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
 @media (prefers-reduced-motion: reduce) {
   .ob-orb, .ob-rise, .ob-pop { animation: none !important; }
-  .ob-shine::before { transition: none; }
 }
 `;
 
 const inputClass =
-  'peer w-full rounded-xl border border-white/10 bg-white/[0.04] py-3.5 text-sm text-white outline-none transition-all [color-scheme:dark] placeholder:text-slate-500 focus:border-[#22D3EE]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#22D3EE]/10';
+  'peer w-full rounded-2xl border border-violet-100 bg-white py-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15';
 
-// Same values as before; only the way they are chosen is different
 const LEVELS = [
   { value: 'cbc', label: 'CBC', icon: BookOpen },
   { value: 'kcse', label: 'KCSE', icon: School },
@@ -89,7 +69,6 @@ export default function Onboarding() {
       return;
     }
 
-    // Using upsert to ensure the row is created if the trigger missed it
     const { error } = await supabase
       .from('profiles')
       .upsert({
@@ -112,43 +91,38 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="ob-root relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#060B16] p-5 py-10 text-white">
+    <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] p-4 py-8 font-sans text-slate-900 antialiased">
       <style>{styles}</style>
 
-      {/* ambient background */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="ob-grid absolute inset-0" />
-        <div className="ob-orb absolute -left-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" />
-        <div className="ob-orb absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-violet-600/25 blur-[120px]" style={{ animationDelay: '-5s' }} />
-        <div className="ob-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/20 blur-[120px]" style={{ animationDelay: '-9s' }} />
+        <div className="ob-orb absolute -left-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#C4B5FD]/40 blur-[120px]" />
+        <div className="ob-orb absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[#8B7CF6]/25 blur-[120px]" style={{ animationDelay: '-5s' }} />
+        <div className="ob-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-[#A5B4FC]/30 blur-[120px]" style={{ animationDelay: '-9s' }} />
       </div>
 
-      <div
-        className="ob-rise relative z-10 w-full max-w-lg rounded-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px"
-      >
-        <div className="space-y-7 rounded-3xl bg-[#0B1220]/80 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:p-9">
+      <div className="ob-rise relative z-10 w-full max-w-lg rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-[0_24px_60px_-24px_rgba(91,75,214,0.35)] backdrop-blur-xl sm:p-8">
+        <div className="space-y-6">
 
           <div>
-            <div className="relative mb-5 h-14 w-14">
-              <div className="absolute inset-0 rounded-2xl bg-[#22D3EE]/40 blur-xl" />
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22D3EE] to-violet-500 shadow-lg shadow-[#22D3EE]/30">
-                <Sparkles size={25} className="text-white" />
+            <div className="relative mb-4 h-12 w-12">
+              <div className="absolute inset-0 rounded-2xl bg-violet-300/50 blur-xl" />
+              <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white shadow-lg shadow-violet-500/30">
+                <Sparkles size={22} />
               </div>
             </div>
 
-            <h1 className="bg-gradient-to-b from-white to-slate-300 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Welcome to PDT Study
             </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-300">
+            <p className="mt-1.5 text-sm leading-6 text-slate-500">
               Tell us a bit about yourself to personalize your experience.
             </p>
           </div>
 
-          <form onSubmit={submit} className="space-y-6">
+          <form onSubmit={submit} className="space-y-5">
 
-            {/* EDUCATION LEVEL */}
             <fieldset>
-              <legend className="mb-3 block text-sm font-medium text-slate-200">
+              <legend className="mb-2.5 block text-sm font-medium text-slate-700">
                 Education level
               </legend>
 
@@ -159,10 +133,10 @@ export default function Onboarding() {
                   return (
                     <label
                       key={value}
-                      className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border px-3 py-4 text-center transition-all duration-200 focus-within:ring-2 focus-within:ring-[#22D3EE] ${
+                      className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border px-3 py-3.5 text-center transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500 ${
                         selected
-                          ? 'border-[#22D3EE]/70 bg-[#22D3EE]/10 shadow-[0_0_28px_rgba(34,211,238,0.15)] -translate-y-0.5'
-                          : 'border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.07]'
+                          ? 'border-violet-400 bg-violet-50 shadow-[0_0_20px_rgba(139,124,246,0.2)] -translate-y-0.5'
+                          : 'border-violet-100 bg-white hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/40'
                       } ${i === LEVELS.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
                     >
                       <input
@@ -176,7 +150,7 @@ export default function Onboarding() {
                       />
 
                       {selected && (
-                        <span className="ob-pop absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#22D3EE] text-[#06101C]">
+                        <span className="ob-pop absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-violet-500 text-white">
                           <Check size={12} strokeWidth={3} />
                         </span>
                       )}
@@ -184,14 +158,14 @@ export default function Onboarding() {
                       <span
                         className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
                           selected
-                            ? 'border-[#22D3EE]/30 bg-[#22D3EE]/20 text-[#67E8F9]'
-                            : 'border-white/10 bg-white/[0.05] text-slate-300'
+                            ? 'border-violet-200 bg-violet-100 text-violet-600'
+                            : 'border-violet-100 bg-violet-50 text-violet-500'
                         }`}
                       >
                         <Icon size={19} />
                       </span>
 
-                      <span className={`text-sm font-semibold ${selected ? 'text-white' : 'text-slate-200'}`}>
+                      <span className={`text-sm font-semibold ${selected ? 'text-violet-800' : 'text-slate-700'}`}>
                         {label}
                       </span>
                     </label>
@@ -200,9 +174,8 @@ export default function Onboarding() {
               </div>
             </fieldset>
 
-            {/* INSTITUTION */}
             <div>
-              <label htmlFor="institution" className="mb-2 block text-sm font-medium text-slate-200">
+              <label htmlFor="institution" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Institution <span className="font-normal text-slate-400">(Optional)</span>
               </label>
 
@@ -215,29 +188,28 @@ export default function Onboarding() {
                   onChange={(e) => setForm({ ...form, institution: e.target.value })}
                 />
                 <Building2
-                  size={18}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors peer-focus:text-[#22D3EE]"
+                  size={17}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors peer-focus:text-violet-600"
                 />
               </div>
             </div>
 
-            {/* LEARNING GOALS */}
             <div>
-              <label htmlFor="goals" className="mb-2 block text-sm font-medium text-slate-200">
+              <label htmlFor="goals" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Learning goals
               </label>
 
               <div className="relative">
                 <textarea
                   id="goals"
-                  className={`${inputClass} min-h-[110px] resize-none py-3.5 pl-11 pr-4 leading-6`}
+                  className={`${inputClass} min-h-[100px] resize-none py-3 pl-11 pr-4 leading-6`}
                   placeholder="What are you trying to achieve?"
                   value={form.learning_goals}
                   onChange={(e) => setForm({ ...form, learning_goals: e.target.value })}
                 />
                 <Target
-                  size={18}
-                  className="pointer-events-none absolute left-3.5 top-4 text-slate-400 transition-colors peer-focus:text-[#22D3EE]"
+                  size={17}
+                  className="pointer-events-none absolute left-4 top-3.5 text-slate-400 transition-colors peer-focus:text-violet-600"
                 />
               </div>
             </div>
@@ -245,9 +217,9 @@ export default function Onboarding() {
             {errorMsg && (
               <div
                 role="alert"
-                className="ob-pop flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3.5 text-sm text-rose-200"
+                className="ob-pop flex items-start gap-2.5 rounded-2xl bg-rose-100 p-3 text-sm text-rose-700"
               >
-                <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-400" />
+                <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-500" />
                 {errorMsg}
               </div>
             )}
@@ -255,17 +227,17 @@ export default function Onboarding() {
             <button
               type="submit"
               disabled={busy}
-              className="ob-shine relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] py-3.5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
             >
               {busy ? (
                 <>
-                  <Loader2 size={17} className="animate-spin" />
-                  Saving…
+                  <Loader2 size={16} className="animate-spin" />
+                  Saving�
                 </>
               ) : (
                 <>
                   Complete Setup
-                  <ArrowRight size={17} />
+                  <ArrowRight size={16} />
                 </>
               )}
             </button>

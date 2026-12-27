@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
@@ -11,36 +11,54 @@ import {
   Loader2,
 } from 'lucide-react';
 
-/* ---------- local styles (self-contained, no extra files needed) ---------- */
-// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2';
+
+const inputClass =
+  'peer h-11 w-full rounded-2xl border border-violet-100 bg-white pl-11 pr-4 text-base text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-violet-300 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 sm:text-sm';
+
+const iconClass =
+  'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors peer-focus:text-violet-600';
+
+const buttonClass = `flex h-11 w-full items-center justify-center gap-2.5 rounded-full text-sm font-semibold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.lg-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.lg-grid {
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 30%, transparent 100%);
-          mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 30%, transparent 100%);
-}
 @keyframes lg-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
 @keyframes lg-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes lg-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes hero-shine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes pill-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
 .lg-orb { animation: lg-float 14s ease-in-out infinite; }
 .lg-rise { animation: lg-rise .65s cubic-bezier(.2,.7,.2,1) both; }
 .lg-pop { animation: lg-pop .25s ease both; }
-.lg-shine::before {
-  content: ''; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
-  transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
+.hero-rise { animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero-shine {
+  background: linear-gradient(90deg, #ffffff 0%, #EDE9FF 25%, #ffffff 50%, #E4DDFF 75%, #ffffff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-shine 5s linear infinite;
 }
-.lg-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
+.pill-in { animation: pill-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .lg-orb, .lg-rise, .lg-pop { animation: none !important; }
-  .lg-shine::before { transition: none; }
+  .lg-orb, .lg-rise, .lg-pop, .hero-rise, .hero-shine, .pill-in { animation: none !important; }
 }
 `;
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <img src="/pdt-study-icon.png" alt="" className="h-9 w-9 rounded-xl object-cover shadow-md sm:h-10 sm:w-10 sm:rounded-2xl" />
+      <span className="text-base tracking-tight sm:text-lg">
+        <span className="font-extrabold">PDT</span> <span className="font-medium">Study</span>
+      </span>
+    </div>
+  );
+}
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -77,150 +95,146 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main className="lg-root relative flex min-h-screen items-center justify-center overflow-hidden bg-[#060B16] px-4 py-10 text-white">
+    <main className="relative h-[100dvh] overflow-hidden bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] font-sans text-slate-900 antialiased lg:flex lg:items-center lg:justify-center">
       <style>{styles}</style>
 
-      {/* ambient background */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="lg-grid absolute inset-0" />
-        <div className="lg-orb absolute -left-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" />
-        <div className="lg-orb absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-violet-600/25 blur-[120px]" style={{ animationDelay: '-5s' }} />
-        <div className="lg-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/20 blur-[120px]" style={{ animationDelay: '-9s' }} />
+      {/* Mobile hero backdrop */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[34vh] overflow-hidden lg:hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#8B7CF6] via-[#7C6CF0] to-[#5B4BD6]" />
+        <div className="lg-orb absolute -right-16 top-6 h-56 w-56 rounded-full bg-white/15 blur-3xl" />
+        <div className="lg-orb absolute -left-16 top-24 h-56 w-56 rounded-full bg-violet-300/25 blur-3xl" style={{ animationDelay: '-5s' }} />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F1EEFF] to-transparent" />
       </div>
 
-      <div className="relative z-10 w-full max-w-md">
+      {/* Desktop ambient background */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#8B7CF6]/20 via-transparent to-[#C4B5FD]/20" />
+        <div className="lg-orb absolute -left-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#C4B5FD]/30 blur-[120px]" />
+        <div className="lg-orb absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[#8B7CF6]/25 blur-[120px]" style={{ animationDelay: '-5s' }} />
+        <div className="lg-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-[#A5B4FC]/25 blur-[120px]" style={{ animationDelay: '-9s' }} />
+      </div>
 
-        {/* BRAND */}
-        <div className="lg-rise mb-8 text-center">
-          <div className="relative mx-auto mb-5 h-14 w-14">
-            <div className="absolute inset-0 rounded-2xl bg-[#22D3EE]/40 blur-xl" />
-            <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22D3EE] to-violet-500 shadow-lg shadow-[#22D3EE]/30">
-              <LockKeyhole size={25} strokeWidth={1.8} className="text-white" />
-            </div>
+      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 py-3 sm:px-6">
+        {/* Mobile top stylish hero */}
+        <div className="hero-rise relative z-10 mb-3 w-full max-w-[380px] shrink-0 text-white lg:hidden">
+          <div className="mb-2.5 flex items-center justify-between">
+            <Logo />
           </div>
 
-          <h1 className="text-xl font-bold tracking-tight text-white">
-            PDT <span className="text-[#22D3EE]">Study</span>
+          <h1 className="text-xl font-semibold leading-[1.15] tracking-tight sm:text-2xl">
+            <span className="hero-shine">Forgot password?</span>
           </h1>
 
-          <p className="mt-1 text-xs text-slate-400">
-            Student Learning Platform
-          </p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            <li
+              style={{ animationDelay: '0.3s' }}
+              className="pill-in rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm sm:text-[11px]"
+            >
+              Reset securely in seconds
+            </li>
+          </ul>
         </div>
 
-        {/* FORM */}
-        <section
-          className="lg-rise rounded-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px"
-          style={{ animationDelay: '100ms' }}
-        >
-          <div className="rounded-3xl bg-[#0B1220]/80 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:p-9">
+        {/* Card */}
+        <section className="relative z-10 w-full max-w-[380px] shrink-0 rounded-[1.5rem] border border-white/60 bg-white/90 px-4 py-4 shadow-[0_20px_50px_-28px_rgba(91,75,214,0.55)] backdrop-blur-xl sm:px-6 sm:py-5 lg:max-w-md lg:bg-white/80">
+          <Link
+            to="/login"
+            className={`group mb-3 inline-flex items-center gap-2 text-[11px] font-medium text-slate-500 transition-colors hover:text-violet-700 sm:text-xs ${focusRing} rounded-lg`}
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-100 bg-white transition-all group-hover:-translate-x-0.5 group-hover:bg-violet-50">
+              <ArrowLeft size={14} />
+            </span>
+            Back to sign in
+          </Link>
 
-            <Link
-              to="/login"
-              className="group mb-7 inline-flex items-center gap-2 text-sm text-slate-300 transition-colors hover:text-white"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-all group-hover:-translate-x-0.5 group-hover:bg-white/10">
-                <ArrowLeft size={15} />
-              </span>
-              Back to sign in
-            </Link>
+          <div className="mb-3 hidden lg:block">
+            <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white shadow-lg shadow-violet-500/30">
+              <LockKeyhole size={20} strokeWidth={1.8} />
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">Forgot password?</h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-500">
+              Enter your registered email address and we'll send you instructions to reset your password.
+            </p>
+          </div>
 
-            <div className="mb-7">
-              <h2 className="text-3xl font-bold tracking-tight text-white">
-                Forgot password?
-              </h2>
+          <div className="mb-3 lg:hidden">
+            <p className="text-[11px] leading-5 text-slate-500 sm:text-xs">
+              Enter your registered email address and we'll send you instructions to reset your password.
+            </p>
+          </div>
 
-              <p className="mt-3 text-sm leading-6 text-slate-300">
-                Enter your registered email address and we'll send you
-                instructions to reset your password.
-              </p>
+          <form onSubmit={submit} className="space-y-2.5 sm:space-y-3">
+            {/* EMAIL */}
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1 block text-[11px] font-medium text-slate-700 sm:text-xs"
+              >
+                Email address
+              </label>
+
+              <div className="relative">
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={`${inputClass} pr-3`}
+                />
+                <Mail size={15} aria-hidden="true" className={iconClass} />
+              </div>
             </div>
 
-            <form onSubmit={submit} className="space-y-5">
-
-              {/* EMAIL */}
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-200"
-                >
-                  Email address
-                </label>
-
-                <div className="relative">
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="peer w-full rounded-xl border border-white/10 bg-white/[0.04] py-3.5 pl-11 pr-4 text-sm text-white outline-none transition-all [color-scheme:dark] placeholder:text-slate-500 focus:border-[#22D3EE]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#22D3EE]/10"
-                  />
-                  <Mail
-                    size={18}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors peer-focus:text-[#22D3EE]"
-                  />
-                </div>
-              </div>
-
-              {/* ERROR */}
-              {err && (
-                <div
-                  role="alert"
-                  className="lg-pop flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3.5 text-sm text-rose-200"
-                >
-                  <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-400" />
-                  {err}
-                </div>
-              )}
-
-              {/* SUCCESS */}
-              {msg && (
-                <div
-                  role="status"
-                  className="lg-pop flex items-start gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3.5"
-                >
-                  <CheckCircle2
-                    size={18}
-                    className="mt-0.5 shrink-0 text-emerald-400"
-                  />
-
-                  <p className="text-sm leading-5 text-emerald-200">
-                    {msg}
-                  </p>
-                </div>
-              )}
-
-              {/* SUBMIT */}
-              <button
-                type="submit"
-                disabled={busy}
-                className="lg-shine relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+            {/* ERROR */}
+            {err && (
+              <div
+                role="alert"
+                className="lg-pop flex items-start gap-2 rounded-xl bg-rose-100 px-3 py-2 text-[11px] text-rose-800 sm:text-xs"
               >
-                {busy ? (
-                  <>
-                    <Loader2 size={17} className="animate-spin" />
-                    Sending reset link...
-                  </>
-                ) : (
-                  <>
-                    Send reset link
-                    <ArrowRight size={17} />
-                  </>
-                )}
-              </button>
+                <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-500" />
+                {err}
+              </div>
+            )}
 
-            </form>
-          </div>
+            {/* SUCCESS */}
+            {msg && (
+              <div
+                role="status"
+                className="lg-pop flex items-start gap-2 rounded-xl bg-emerald-100 px-3 py-2 text-[11px] text-emerald-800 sm:text-xs"
+              >
+                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600" />
+                <p className="leading-4">{msg}</p>
+              </div>
+            )}
+
+            {/* SUBMIT */}
+            <button
+              type="submit"
+              disabled={busy}
+              className={`${buttonClass} bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] hover:from-[#7C6CF0] hover:to-[#4F40C4]`}
+            >
+              {busy ? (
+                <>
+                  <Loader2 size={15} className="animate-spin" />
+                  Sending reset link...
+                </>
+              ) : (
+                <>
+                  Send reset link
+                  <ArrowRight size={15} />
+                </>
+              )}
+            </button>
+          </form>
         </section>
 
         {/* FOOTER */}
-        <p className="mt-7 text-center text-xs text-slate-400">
-          PDT Study · Learn. Practice. Excel.
+        <p className="mt-3 text-center text-[11px] text-slate-400">
+          PDT Study � Learn. Practice. Excel.
         </p>
-
       </div>
     </main>
   );

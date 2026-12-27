@@ -1,28 +1,27 @@
-
 /* =========================================
    PDT STUDY — APPLICATION STYLES
-   Professional Navy & Cyan Theme
+   Soft Lavender & Violet Theme
 ========================================= */
 
 :root {
-  --background: #080F1C;
-  --surface: #111B2B;
-  --surface-hover: #172438;
-  --border: #263244;
+  --background: #F6F5FF;
+  --surface: #FFFFFF;
+  --surface-hover: #F1EEFF;
+  --border: #E4DDFF;
 
-  --accent: #22D3EE;
-  --accent-bg: rgba(34, 211, 238, 0.10);
-  --accent-border: rgba(34, 211, 238, 0.35);
+  --accent: #8B7CF6;
+  --accent-bg: rgba(139, 124, 246, 0.10);
+  --accent-border: rgba(139, 124, 246, 0.35);
 
-  --text: #F8FAFC;
-  --text-h: #FFFFFF;
-  --muted: #94A3B8;
+  --text: #0F172A;
+  --text-h: #0F172A;
+  --muted: #64748B;
 
-  --success: #22C55E;
-  --danger: #EF4444;
+  --success: #10B981;
+  --danger: #F43F5E;
 
-  --social-bg: #172438;
-  --shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  --social-bg: #F1EEFF;
+  --shadow: 0 12px 32px -16px rgba(91, 75, 214, 0.28);
 }
 
 * {
@@ -84,19 +83,19 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #C4B5FD;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #8B7CF6;
 }
 
 /* Text selection */
 
 ::selection {
-  background: rgba(34, 211, 238, 0.25);
-  color: white;
+  background: rgba(139, 124, 246, 0.25);
+  color: #0F172A;
 }
 
 /* Focus accessibility */
@@ -123,7 +122,7 @@ select {
 
 input::placeholder,
 textarea::placeholder {
-  color: #64748B;
+  color: #94A3B8;
 }
 
 textarea {

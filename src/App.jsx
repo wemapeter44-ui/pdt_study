@@ -1,4 +1,3 @@
-﻿
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import { useAuth } from './context/AuthContext';
@@ -21,17 +20,17 @@ import AppLayout from './layouts/AppLayout';
 
 function LoadingScreen() {
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-[#080F1C]">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF]">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-md border border-[#22D3EE]/30 bg-[#111B2B] flex items-center justify-center text-[#22D3EE] font-bold text-xl">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-violet-500/25">
           P
         </div>
-        <div className="text-xl font-semibold text-white">
-          PDT <span className="text-[#94A3B8]">Study</span>
+        <div className="text-xl tracking-tight text-slate-900">
+          <span className="font-extrabold">PDT</span> <span className="font-medium">Study</span>
         </div>
       </div>
-      <div className="mt-6 w-7 h-7 border-2 border-[#263244] border-t-[#22D3EE] rounded-full animate-spin" />
-      <p className="mt-4 text-sm text-[#64748B]">
+      <div className="mt-6 w-7 h-7 border-2 border-violet-200 border-t-[#8B7CF6] rounded-full animate-spin" />
+      <p className="mt-4 text-sm text-slate-500">
         Preparing your learning space...
       </p>
     </div>

@@ -1,4 +1,4 @@
-﻿import {
+import {
   useState, useEffect, useRef, useCallback
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,7 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from '../components/BrandLogo';
 
-/* ---------- confirm dialog (built into this file) ---------- */
+/* ---------- confirm dialog ---------- */
 
 const confirmStyles = `
 @keyframes cd-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -26,8 +26,6 @@ const confirmStyles = `
 @media (prefers-reduced-motion: reduce) { .cd-fade, .cd-pop { animation: none !important; } }
 `;
 
-// confirm({ title, message, confirmText, cancelText, tone: 'default' | 'danger' | 'success', hideCancel })
-// resolves to true when the confirm button is pressed, false otherwise.
 function ConfirmDialog({ dialog, onClose }) {
   const {
     title = 'Are you sure?',
@@ -48,7 +46,6 @@ function ConfirmDialog({ dialog, onClose }) {
     const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow = 'hidden';
-    // For destructive actions the safe button gets focus first
     (danger && !hideCancel ? cancelRef : confirmRef).current?.focus();
 
     function onKeyDown(event) {
@@ -85,23 +82,20 @@ function ConfirmDialog({ dialog, onClose }) {
   const Icon = danger ? AlertCircle : success ? CheckCircle2 : Info;
 
   const iconStyle = danger
-    ? 'border-rose-400/30 bg-rose-500/15 text-rose-300'
+    ? 'border-rose-200 bg-rose-100 text-rose-600'
     : success
-      ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
-      : 'border-[#22D3EE]/30 bg-[#22D3EE]/15 text-[#67E8F9]';
-
-  const glowStyle = danger ? 'bg-rose-500/40' : success ? 'bg-emerald-500/40' : 'bg-[#22D3EE]/40';
+      ? 'border-emerald-200 bg-emerald-100 text-emerald-600'
+      : 'border-violet-200 bg-violet-100 text-violet-600';
 
   const confirmStyle = danger
-    ? 'bg-gradient-to-r from-rose-500 to-orange-500 shadow-rose-500/25 hover:shadow-rose-500/40'
+    ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-rose-500/25 hover:shadow-rose-500/40'
     : success
-      ? 'bg-gradient-to-r from-emerald-400 to-cyan-500 shadow-emerald-500/25 hover:shadow-emerald-500/40'
-      : 'bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 shadow-[#22D3EE]/25 hover:shadow-[#22D3EE]/40';
+      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-emerald-500/25 hover:shadow-emerald-500/40'
+      : 'bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] text-white shadow-violet-500/25 hover:shadow-violet-500/40';
 
   return (
     <div
-      className="cd-fade fixed inset-0 z-[100] flex items-end justify-center bg-[#02050B]/75 backdrop-blur-sm sm:items-center sm:p-4"
-      style={{ fontFamily: "'Outfit', ui-sans-serif, system-ui, sans-serif" }}
+      className="cd-fade fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose(false);
       }}
@@ -113,61 +107,54 @@ function ConfirmDialog({ dialog, onClose }) {
         aria-modal="true"
         aria-labelledby="cd-title"
         aria-describedby={message ? 'cd-message' : undefined}
-        className="cd-pop w-full max-w-md rounded-t-3xl bg-gradient-to-br from-white/20 via-white/5 to-white/0 p-px sm:rounded-3xl"
+        className="cd-pop w-full max-w-md rounded-t-3xl border border-white/70 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-[0_24px_80px_rgba(91,75,214,0.25)] sm:rounded-3xl sm:p-7"
       >
-        <div className="rounded-t-3xl bg-[#0B1220] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:rounded-3xl sm:p-7">
-          <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
 
-          <div className="flex items-start gap-4">
-            <div className="relative shrink-0">
-              <div className={`absolute inset-0 rounded-2xl blur-lg ${glowStyle}`} />
-              <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border ${iconStyle}`}>
-                <Icon size={22} />
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1 pt-0.5">
-              <h2 id="cd-title" className="text-lg font-bold text-white">
-                {title}
-              </h2>
-
-              {message && (
-                <p id="cd-message" className="mt-1.5 text-sm leading-6 text-slate-300">
-                  {message}
-                </p>
-              )}
-            </div>
+        <div className="flex items-start gap-4">
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${iconStyle}`}>
+            <Icon size={22} />
           </div>
 
-          <div className={`mt-7 grid gap-3 ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            {!hideCancel && (
-              <button
-                ref={cancelRef}
-                type="button"
-                onClick={() => onClose(false)}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-slate-200 outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
-              >
-                {cancelText}
-              </button>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 id="cd-title" className="text-lg font-bold text-slate-900">
+              {title}
+            </h2>
+
+            {message && (
+              <p id="cd-message" className="mt-1.5 text-sm leading-6 text-slate-500">
+                {message}
+              </p>
             )}
-
-            <button
-              ref={confirmRef}
-              type="button"
-              onClick={() => onClose(true)}
-              className={`rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg outline-none transition-all hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white/70 active:translate-y-0 ${confirmStyle}`}
-            >
-              {confirmText}
-            </button>
           </div>
+        </div>
+
+        <div className={`mt-7 grid gap-3 ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {!hideCancel && (
+            <button
+              ref={cancelRef}
+              type="button"
+              onClick={() => onClose(false)}
+              className="rounded-full border border-violet-100 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-violet-500"
+            >
+              {cancelText}
+            </button>
+          )}
+
+          <button
+            ref={confirmRef}
+            type="button"
+            onClick={() => onClose(true)}
+            className={`rounded-full px-4 py-3 text-sm font-semibold shadow-lg outline-none transition-all hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-violet-500 active:translate-y-0 ${confirmStyle}`}
+          >
+            {confirmText}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-// const [confirm, confirmDialog] = useConfirm();
-// ... render {confirmDialog} once in the component, then: if (await confirm({...})) { ... }
 function useConfirm() {
   const [dialog, setDialog] = useState(null);
   const resolver = useRef(null);
@@ -181,7 +168,6 @@ function useConfirm() {
 
   const confirm = useCallback((options) => {
     return new Promise((resolve) => {
-      // A newer question replaces an unanswered older one (treated as "cancel")
       resolver.current?.(false);
       resolver.current = resolve;
       setDialog(typeof options === 'string' ? { message: options } : options || {});
@@ -217,19 +203,16 @@ const NAV_GROUPS = [
   }
 ];
 
-// Items shown directly in the mobile bottom bar. Everything else goes under "More".
-const MOBILE_PRIMARY = ['/', '/tutor', '/subjects', '/quizzes'];
-
-// Pages that still rely on the layout for their outer spacing.
-// Remove a route from this list once its page brings its own padding.
-const PADDED_ROUTES = ['/flashcards'];
-
 const ALL_ITEMS = NAV_GROUPS.flatMap(group => group.items);
 
-/* ---------- local styles (self-contained, no extra files needed) ---------- */
+const MOBILE_LEFT = ['/', '/planner'];
+const MOBILE_RIGHT = ['/quizzes'];
+const MOBILE_MORE = ['/subjects', '/flashcards', '/notes'];
+
+const PADDED_ROUTES = ['/flashcards'];
+
+/* ---------- local styles ---------- */
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.al-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
 @keyframes al-sheet { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes al-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes al-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -239,18 +222,16 @@ const styles = `
 .al-rise { animation: al-rise .35s cubic-bezier(.2,.7,.2,1) both; }
 .al-menu { animation: al-menu .18s cubic-bezier(.2,.8,.2,1) both; }
 .al-scroll::-webkit-scrollbar { width: 6px; }
-.al-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 6px; }
+.al-scroll::-webkit-scrollbar-thumb { background: rgba(124,108,240,.2); border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .al-sheet, .al-fade, .al-rise, .al-menu { animation: none !important; }
-  .al-indicator { transition: none !important; }
 }
 `;
 
-// Colours use exact hex values so they work even if the Tailwind cyan palette is customised.
 const focusRing =
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060B16]';
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
-const brandGradient = 'bg-gradient-to-br from-[#22D3EE] via-sky-500 to-violet-500';
+const brandGradient = 'bg-gradient-to-br from-[#8B7CF6] via-[#7C6CF0] to-[#5B4BD6]';
 
 /* ---------- helpers ---------- */
 
@@ -275,27 +256,6 @@ function pageTitle(pathname) {
   if (pathname.startsWith('/topics')) return 'Topic';
 
   return 'PDT Study';
-}
-
-// Same matching rule the router's NavLink uses
-function isPathActive(path, end, pathname) {
-  if (end) return pathname === path;
-  return pathname === path || pathname.startsWith(`${path}/`);
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function todayLabel() {
-  return new Date().toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long'
-  });
 }
 
 function readCollapsed() {
@@ -323,7 +283,6 @@ function LayoutShell() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
-  // Swipe-down-to-close for the mobile "More" sheet
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef(null);
@@ -332,7 +291,6 @@ function LayoutShell() {
 
   const pathname = location.pathname;
 
-  // Full-screen chat pages draw their own header and composer
   const isFullScreen = pathname === '/tutor' || pathname.startsWith('/topics/');
   const padded = PADDED_ROUTES.some(route => pathname.startsWith(route));
 
@@ -350,11 +308,10 @@ function LayoutShell() {
     try {
       localStorage.setItem('pdt-sidebar', collapsed ? 'collapsed' : 'expanded');
     } catch {
-      /* storage can be unavailable; the sidebar still works */
+      /* storage can be unavailable */
     }
   }, [collapsed]);
 
-  // Header gets a soft shadow once the page scrolls
   useEffect(() => {
     function onScroll() {
       setScrolled(window.scrollY > 8);
@@ -366,7 +323,6 @@ function LayoutShell() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Online / offline banner
   useEffect(() => {
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);
@@ -380,7 +336,6 @@ function LayoutShell() {
     };
   }, []);
 
-  // Press "[" to collapse or expand the sidebar (not while typing)
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -399,7 +354,6 @@ function LayoutShell() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close the account menu when clicking elsewhere or pressing Escape
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -422,7 +376,6 @@ function LayoutShell() {
     };
   }, [menuOpen]);
 
-  // The mobile "More" sheet: Escape closes it and the page behind it stops scrolling
   useEffect(() => {
     if (!moreOpen) return;
 
@@ -473,33 +426,15 @@ function LayoutShell() {
     user?.email?.split('@')[0] ||
     'Student';
 
-  const firstName = displayName.split(' ')[0];
   const email = user?.email;
 
-  const primaryItems = ALL_ITEMS.filter(item =>
-    MOBILE_PRIMARY.includes(item.path)
-  );
-
-  const moreItems = ALL_ITEMS.filter(item =>
-    !MOBILE_PRIMARY.includes(item.path)
-  );
+  const leftItems = ALL_ITEMS.filter(item => MOBILE_LEFT.includes(item.path));
+  const rightItems = ALL_ITEMS.filter(item => MOBILE_RIGHT.includes(item.path));
+  const moreItems = ALL_ITEMS.filter(item => MOBILE_MORE.includes(item.path));
 
   const moreActive =
     moreItems.some(item => pathname.startsWith(item.path)) ||
     pathname.startsWith('/settings');
-
-  // Position of the sliding highlight in the mobile bottom bar (-1 hides it)
-  const primaryIndex = primaryItems.findIndex(item =>
-    isPathActive(item.path, item.end, pathname)
-  );
-
-  const navIndex = primaryIndex !== -1
-    ? primaryIndex
-    : moreActive
-      ? primaryItems.length
-      : -1;
-
-  const tabCount = primaryItems.length + 1;
 
   async function handleInstall() {
     if (!installPrompt) return;
@@ -566,14 +501,12 @@ function LayoutShell() {
     if (shouldClose) setMoreOpen(false);
   }
 
-  // A plain function (not a component) so it never remounts on re-render.
-  // variant: 'sidebar' (follows collapsed state), 'header' (compact) or 'sheet' (full width)
   function renderInstall(variant = 'sidebar') {
     if (isInstalled || !installPrompt) return null;
 
     const sizing =
       variant === 'header'
-        ? 'h-9 px-3 text-xs'
+        ? 'h-8 px-2.5 text-[11px]'
         : variant === 'sheet'
           ? 'w-full px-3 py-3 text-sm'
           : collapsed
@@ -586,11 +519,11 @@ function LayoutShell() {
       <button
         type="button"
         onClick={handleInstall}
-        className={`flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 ${focusRing} ${sizing}`}
+        className={`flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] font-semibold text-white shadow-lg shadow-violet-500/20 transition-all hover:-translate-y-0.5 hover:shadow-violet-500/40 ${focusRing} ${sizing}`}
         title="Install app"
         aria-label="Install app"
       >
-        <Download size={variant === 'header' ? 15 : 17} />
+        <Download size={variant === 'header' ? 14 : 17} />
         {showLabel && 'Install App'}
       </button>
     );
@@ -601,15 +534,15 @@ function LayoutShell() {
       collapsed ? 'justify-center px-0 py-1.5' : 'gap-3 px-2 py-1.5'
     } ${
       isActive
-        ? 'bg-white/[0.07] text-white ring-1 ring-inset ring-white/10'
-        : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+        ? 'bg-violet-50 text-violet-700'
+        : 'text-slate-600 hover:bg-violet-50/60 hover:text-violet-700'
     }`;
 
   const iconTile = (isActive) =>
     `flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-all ${
       isActive
-        ? `${brandGradient} text-white shadow-lg shadow-[#22D3EE]/25`
-        : 'bg-white/[0.04] text-slate-400 group-hover:bg-white/[0.08] group-hover:text-slate-100'
+        ? `${brandGradient} text-white shadow-lg shadow-violet-500/25`
+        : 'bg-slate-100 text-slate-500 group-hover:bg-violet-100 group-hover:text-violet-600'
     }`;
 
   const sidebarWidth = collapsed ? 'w-[76px]' : 'w-64';
@@ -617,20 +550,20 @@ function LayoutShell() {
 
   const headerSurface = `border-b transition-all ${
     scrolled
-      ? 'border-white/10 bg-[#060B16]/85 shadow-[0_10px_30px_rgba(0,0,0,0.35)]'
-      : 'border-white/5 bg-[#060B16]/60'
+      ? 'border-violet-100 bg-white/85 shadow-[0_10px_30px_-20px_rgba(91,75,214,0.35)]'
+      : 'border-transparent bg-white/60'
   } backdrop-blur-xl`;
 
   return (
-    <div className="al-root relative flex min-h-[100dvh] bg-[#060B16] text-slate-200">
+    <div className="relative flex min-h-[100dvh] bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] font-sans text-slate-900 antialiased">
       <style>{styles}</style>
       {confirmDialog}
 
       {/* Desktop sidebar */}
       <aside
-        className={`fixed inset-y-0 z-20 hidden flex-col border-r border-white/10 bg-[#060B16]/80 backdrop-blur-xl transition-[width] duration-300 md:flex ${sidebarWidth}`}
+        className={`fixed inset-y-0 z-20 hidden flex-col border-r border-violet-100 bg-white/80 backdrop-blur-xl transition-[width] duration-300 md:flex ${sidebarWidth}`}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#22D3EE]/10 via-violet-500/[0.04] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#8B7CF6]/10 via-violet-500/[0.04] to-transparent" />
 
         <div
           className={`relative flex h-16 shrink-0 items-center ${
@@ -641,7 +574,7 @@ function LayoutShell() {
             <Link
               to="/"
               aria-label="PDT Study home"
-              className={`flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-lg shadow-[#22D3EE]/25 ${brandGradient} ${focusRing}`}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-lg shadow-violet-500/25 ${brandGradient} ${focusRing}`}
             >
               <GraduationCap size={20} />
             </Link>
@@ -657,7 +590,7 @@ function LayoutShell() {
           {NAV_GROUPS.map((group, groupIndex) => (
             <div key={group.label}>
               {collapsed ? (
-                groupIndex > 0 && <div className="mx-3 mb-4 h-px bg-white/10" />
+                groupIndex > 0 && <div className="mx-3 mb-4 h-px bg-violet-100" />
               ) : (
                 <p className="mb-2 px-2 text-xs font-semibold text-slate-400">
                   {group.label}
@@ -690,7 +623,7 @@ function LayoutShell() {
           ))}
         </nav>
 
-        <div className="relative shrink-0 space-y-2 border-t border-white/10 p-3">
+        <div className="relative shrink-0 space-y-2 border-t border-violet-100 p-3">
           {renderInstall('sidebar')}
 
           <NavLink
@@ -709,7 +642,6 @@ function LayoutShell() {
             )}
           </NavLink>
 
-          {/* Account card */}
           {collapsed ? (
             <button
               type="button"
@@ -717,19 +649,19 @@ function LayoutShell() {
               disabled={signingOut}
               title="Sign out"
               aria-label="Sign out"
-              className={`flex h-10 w-full items-center justify-center rounded-xl text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50 ${focusRing}`}
+              className={`flex h-10 w-full items-center justify-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 ${focusRing}`}
             >
               <LogOut size={18} />
             </button>
           ) : (
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white ${brandGradient}`}>
+            <div className="flex items-center gap-3 rounded-2xl border border-violet-100 bg-violet-50/50 p-2.5">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${brandGradient}`}>
                 {initialsOf(displayName)}
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-                {email && <p className="truncate text-xs text-slate-400">{email}</p>}
+                <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+                {email && <p className="truncate text-xs text-slate-500">{email}</p>}
               </div>
 
               <button
@@ -738,7 +670,7 @@ function LayoutShell() {
                 disabled={signingOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50 ${focusRing}`}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 ${focusRing}`}
               >
                 <LogOut size={17} />
               </button>
@@ -750,13 +682,13 @@ function LayoutShell() {
       {/* Main column */}
       <div
         className={`flex min-h-[100dvh] min-w-0 flex-1 flex-col transition-[margin] duration-300 ${contentOffset} ${
-          isFullScreen ? '' : 'pb-28 md:pb-0'
+          isFullScreen ? '' : 'pb-24 md:pb-0'
         }`}
       >
         {!online && (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 border-b border-amber-400/20 bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-200"
+            className="flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-800"
           >
             <WifiOff size={14} />
             You're offline. Some features may not work until you reconnect.
@@ -772,49 +704,39 @@ function LayoutShell() {
                 onClick={() => setCollapsed(value => !value)}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 title={`${collapsed ? 'Expand' : 'Collapse'} sidebar ( [ )`}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white ${focusRing}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl border border-violet-100 bg-white text-slate-500 transition hover:bg-violet-50 hover:text-violet-700 ${focusRing}`}
               >
                 {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
               </button>
 
-              {pathname === '/' ? (
-                <div className="leading-tight">
-                  <p className="text-xs text-slate-400">{todayLabel()}</p>
-                  <p className="text-base font-semibold text-white">
-                    {greeting()}, {firstName}
-                  </p>
-                </div>
-              ) : (
-                <p className="flex items-center gap-2 text-sm text-slate-400">
-                  PDT Study
-                  <span className="text-slate-600">/</span>
-                  <span className="text-base font-semibold text-white">{pageTitle(pathname)}</span>
-                </p>
-              )}
+              <p className="flex items-center gap-2 text-sm text-slate-500">
+                PDT Study
+                <span className="text-slate-300">/</span>
+                <span className="text-base font-semibold text-slate-900">{pageTitle(pathname)}</span>
+              </p>
             </div>
 
             <div className="flex items-center gap-3">
               <Link
                 to="/tutor"
-                className={`inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 ${focusRing}`}
+                className={`inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] px-4 py-2 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition-all hover:-translate-y-0.5 ${focusRing}`}
               >
                 <Sparkles size={16} />
                 Ask the tutor
               </Link>
 
-              {/* Account menu */}
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(value => !value)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className={`flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-3 transition hover:bg-white/10 ${focusRing}`}
+                  className={`flex items-center gap-2.5 rounded-full border border-violet-100 bg-white py-1.5 pl-1.5 pr-3 transition hover:bg-violet-50/60 ${focusRing}`}
                 >
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white ${brandGradient}`}>
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${brandGradient}`}>
                     {initialsOf(displayName)}
                   </span>
-                  <span className="hidden max-w-[9rem] truncate text-sm font-medium text-white lg:block">
+                  <span className="hidden max-w-[9rem] truncate text-sm font-medium text-slate-800 lg:block">
                     {displayName}
                   </span>
                   <ChevronDown
@@ -826,12 +748,12 @@ function LayoutShell() {
                 {menuOpen && (
                   <div
                     role="menu"
-                    className="al-menu absolute right-0 top-[calc(100%+0.5rem)] z-30 w-64 overflow-hidden rounded-2xl border border-white/10 bg-[#0B1220] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
+                    className="al-menu absolute right-0 top-[calc(100%+0.5rem)] z-30 w-64 overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-[0_20px_60px_rgba(91,75,214,0.2)]"
                   >
-                    <div className="border-b border-white/10 p-4">
-                      <p className="truncate text-sm font-semibold text-white">{displayName}</p>
+                    <div className="border-b border-violet-100 p-4">
+                      <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
                       {email && (
-                        <p className="mt-1 truncate text-xs text-slate-400">{email}</p>
+                        <p className="mt-1 truncate text-xs text-slate-500">{email}</p>
                       )}
                     </div>
 
@@ -839,7 +761,7 @@ function LayoutShell() {
                       <Link
                         to="/settings"
                         role="menuitem"
-                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-200 transition hover:bg-white/[0.06] hover:text-white"
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-700 transition hover:bg-violet-50 hover:text-violet-700"
                       >
                         <Settings size={17} className="text-slate-400" />
                         Settings
@@ -850,7 +772,7 @@ function LayoutShell() {
                         role="menuitem"
                         onClick={handleSignOut}
                         disabled={signingOut}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-50"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
                       >
                         <LogOut size={17} />
                         Sign out
@@ -863,26 +785,6 @@ function LayoutShell() {
           </header>
         )}
 
-        {/* Mobile header */}
-        {!isFullScreen && (
-          <header className={`sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between px-4 md:hidden ${headerSurface}`}>
-            <BrandLogo size="text-lg" iconSize="w-7 h-7" />
-
-            <div className="flex items-center gap-2">
-              {renderInstall('header')}
-
-              <NavLink
-                to="/settings"
-                aria-label="Account and settings"
-                className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold text-white shadow-lg shadow-[#22D3EE]/20 ${brandGradient} ${focusRing}`}
-              >
-                {initialsOf(displayName)}
-              </NavLink>
-            </div>
-          </header>
-        )}
-
-        {/* Page content */}
         <main
           className={`w-full flex-1 ${
             padded ? 'mx-auto max-w-6xl p-4 sm:p-6 md:p-8' : ''
@@ -897,46 +799,55 @@ function LayoutShell() {
         <>
           <nav
             aria-label="Mobile navigation"
-            className="fixed inset-x-3 z-50 md:hidden"
+            className="fixed inset-x-3 z-[60] md:hidden"
             style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
           >
-            <div className="relative flex h-16 items-stretch rounded-2xl border border-white/10 bg-[#0B1220]/95 px-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+            <div className="mx-auto grid h-16 w-full max-w-md grid-cols-5 items-center rounded-[1.75rem] border border-violet-200 bg-white px-1 shadow-[0_16px_40px_-12px_rgba(91,75,214,0.5)]">
 
-              {/* Sliding highlight behind the active tab */}
-              <span
-                aria-hidden
-                className="al-indicator pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-xl bg-gradient-to-br from-[#22D3EE]/25 to-violet-500/20 ring-1 ring-inset ring-white/10 transition-[transform,opacity] duration-300 ease-out"
-                style={{
-                  width: `calc((100% - 0.75rem) / ${tabCount})`,
-                  transform: `translateX(${Math.max(navIndex, 0) * 100}%)`,
-                  opacity: navIndex === -1 ? 0 : 1
-                }}
-              />
-
-              {primaryItems.map(({ path, label, icon: Icon, end }) => (
+              {leftItems.map(({ path, label, icon: Icon, end }) => (
                 <NavLink
                   key={path}
                   to={path}
                   end={end}
                   className={({ isActive }) =>
-                    `group relative z-10 flex flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${focusRing} ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-slate-400 hover:text-slate-200'
+                    `flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition-colors ${focusRing} ${
+                      isActive ? 'text-violet-600' : 'text-slate-400 hover:text-violet-500'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon
-                        size={21}
-                        strokeWidth={isActive ? 2.25 : 1.75}
-                        className={`transition-transform group-active:scale-90 ${isActive ? 'text-[#22D3EE]' : ''}`}
-                      />
+                      <Icon size={19} strokeWidth={isActive ? 2.25 : 1.75} className="shrink-0" />
+                      <span className="max-w-full truncate text-[10px] font-medium leading-none">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
 
-                      <span className="text-[11px] font-medium leading-none">
-                        {label}
-                      </span>
+              <NavLink
+                to="/tutor"
+                aria-label="Ask the tutor"
+                className={`-mt-7 mx-auto flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white shadow-[0_12px_24px_-6px_rgba(91,75,214,0.7)] ring-4 ring-white transition active:scale-95 ${focusRing}`}
+              >
+                <Sparkles size={18} strokeWidth={2.25} />
+                <span className="text-[8px] font-semibold leading-none">Tutor</span>
+              </NavLink>
+
+              {rightItems.map(({ path, label, icon: Icon, end }) => (
+                <NavLink
+                  key={path}
+                  to={path}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition-colors ${focusRing} ${
+                      isActive ? 'text-violet-600' : 'text-slate-400 hover:text-violet-500'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={19} strokeWidth={isActive ? 2.25 : 1.75} className="shrink-0" />
+                      <span className="max-w-full truncate text-[10px] font-medium leading-none">{label}</span>
                     </>
                   )}
                 </NavLink>
@@ -945,31 +856,20 @@ function LayoutShell() {
               <button
                 type="button"
                 onClick={() => setMoreOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={moreOpen}
-                className={`group relative z-10 flex flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${focusRing} ${
-                  moreActive
-                    ? 'text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                aria-label="More navigation"
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition-colors ${focusRing} ${
+                  moreOpen || moreActive ? 'text-violet-600' : 'text-slate-400 hover:text-violet-500'
                 }`}
               >
-                <MoreHorizontal
-                  size={21}
-                  strokeWidth={moreActive ? 2.25 : 1.75}
-                  className={`transition-transform group-active:scale-90 ${moreActive ? 'text-[#22D3EE]' : ''}`}
-                />
-
-                <span className="text-[11px] font-medium leading-none">
-                  More
-                </span>
+                <MoreHorizontal size={19} strokeWidth={moreOpen || moreActive ? 2.25 : 1.75} className="shrink-0" />
+                <span className="max-w-full truncate text-[10px] font-medium leading-none">More</span>
               </button>
             </div>
           </nav>
 
-          {/* More menu */}
           {moreOpen && (
             <div
-              className="fixed inset-0 z-[60] md:hidden"
+              className="fixed inset-0 z-[70] md:hidden"
               role="dialog"
               aria-modal="true"
               aria-label="More navigation options"
@@ -978,17 +878,16 @@ function LayoutShell() {
                 type="button"
                 aria-label="Close menu"
                 onClick={() => setMoreOpen(false)}
-                className="al-fade absolute inset-0 bg-[#02050B]/70 backdrop-blur-sm"
+                className="al-fade absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
               />
 
               <div
-                className="al-sheet absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-white/10 bg-[#0B1220] px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-2 shadow-[0_-20px_60px_rgba(0,0,0,0.5)]"
+                className="al-sheet absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-violet-100 bg-white px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-2 shadow-[0_-20px_60px_rgba(91,75,214,0.25)]"
                 style={{
                   transform: dragY ? `translateY(${dragY}px)` : undefined,
                   transition: dragging ? 'none' : 'transform .25s cubic-bezier(.2,.8,.2,1)'
                 }}
               >
-                {/* Drag handle: swipe down to close */}
                 <div
                   className="-mx-4 flex touch-none justify-center px-4 pb-2 pt-1"
                   onTouchStart={onSheetTouchStart}
@@ -996,17 +895,17 @@ function LayoutShell() {
                   onTouchEnd={onSheetTouchEnd}
                   onTouchCancel={onSheetTouchEnd}
                 >
-                  <div className="h-1 w-10 rounded-full bg-white/20" />
+                  <div className="h-1 w-10 rounded-full bg-slate-200" />
                 </div>
 
                 <div className="flex items-center justify-between py-2">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${brandGradient}`}>
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${brandGradient}`}>
                       {initialsOf(displayName)}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-                      {email && <p className="truncate text-xs text-slate-400">{email}</p>}
+                      <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+                      {email && <p className="truncate text-xs text-slate-500">{email}</p>}
                     </div>
                   </div>
 
@@ -1014,13 +913,12 @@ function LayoutShell() {
                     type="button"
                     onClick={() => setMoreOpen(false)}
                     aria-label="Close"
-                    className={`rounded-lg p-2 text-slate-300 transition hover:bg-white/10 hover:text-white ${focusRing}`}
+                    className={`rounded-lg p-2 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700 ${focusRing}`}
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                {/* App tiles */}
                 <div className="mt-3 grid grid-cols-4 gap-2">
                   {[...moreItems, {
                     path: '/settings',
@@ -1034,8 +932,8 @@ function LayoutShell() {
                       className={({ isActive }) =>
                         `al-rise flex flex-col items-center gap-2 rounded-2xl border px-1 py-3 text-xs font-medium transition active:scale-95 ${focusRing} ${
                           isActive
-                            ? 'border-white/15 bg-white/[0.08] text-white'
-                            : 'border-white/5 bg-white/[0.03] text-slate-300 hover:bg-white/[0.06]'
+                            ? 'border-violet-200 bg-violet-50 text-violet-700'
+                            : 'border-violet-100/70 bg-white text-slate-600 hover:bg-violet-50/50'
                         }`
                       }
                     >
@@ -1043,8 +941,8 @@ function LayoutShell() {
                         <>
                           <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${
                             isActive
-                              ? `${brandGradient} text-white shadow-lg shadow-[#22D3EE]/25`
-                              : 'bg-white/[0.06] text-slate-300'
+                              ? `${brandGradient} text-white shadow-lg shadow-violet-500/25`
+                              : 'bg-violet-50 text-violet-600'
                           }`}>
                             <Icon size={20} />
                           </span>
@@ -1062,7 +960,7 @@ function LayoutShell() {
                     type="button"
                     onClick={handleSignOut}
                     disabled={signingOut}
-                    className={`flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-3 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/15 disabled:opacity-50 ${focusRing}`}
+                    className={`flex w-full items-center justify-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 ${focusRing}`}
                   >
                     <LogOut size={17} />
                     Sign out

@@ -1,13 +1,13 @@
-﻿import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
 const toastStyles = {
-  success: { icon: CheckCircle2, color: 'text-emerald-400', border: 'border-emerald-400/20', title: 'Success' },
-  error: { icon: XCircle, color: 'text-rose-400', border: 'border-rose-400/20', title: 'Something went wrong' },
-  warning: { icon: AlertTriangle, color: 'text-amber-400', border: 'border-amber-400/20', title: 'Warning' },
-  info: { icon: Info, color: 'text-[#22D3EE]', border: 'border-[#22D3EE]/20', title: 'Information' }
+  success: { icon: CheckCircle2, color: 'text-emerald-600', border: 'border-emerald-200', title: 'Success' },
+  error: { icon: XCircle, color: 'text-rose-600', border: 'border-rose-200', title: 'Something went wrong' },
+  warning: { icon: AlertTriangle, color: 'text-amber-600', border: 'border-amber-200', title: 'Warning' },
+  info: { icon: Info, color: 'text-violet-600', border: 'border-violet-200', title: 'Information' }
 };
 
 export function useToast() {
@@ -46,13 +46,13 @@ export default function ToastProvider({ children }) {
           const style = toastStyles[item.type];
           const Icon = style.icon;
           return (
-            <div key={item.id} role="status" className={`flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111B2B] p-4 shadow-2xl shadow-black/40`} style={{ animation: 'toast-enter .25s ease-out both' }}>
+            <div key={item.id} role="status" className={`flex items-center gap-3 rounded-2xl border ${style.border} bg-white/95 p-4 shadow-[0_16px_40px_-16px_rgba(91,75,214,0.35)] backdrop-blur-xl`} style={{ animation: 'toast-enter .25s ease-out both' }}>
               <Icon size={21} className={`shrink-0 ${style.color}`} />
               <div className="min-w-0 flex-1">
                 <p className={`text-sm font-semibold ${style.color}`}>{style.title}</p>
-                <p className="mt-0.5 break-words text-sm text-slate-300">{item.message}</p>
+                <p className="mt-0.5 break-words text-sm text-slate-600">{item.message}</p>
               </div>
-              <button type="button" onClick={() => removeToast(item.id)} className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"><X size={17} /></button>
+              <button type="button" onClick={() => removeToast(item.id)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700"><X size={17} /></button>
             </div>
           );
         })}

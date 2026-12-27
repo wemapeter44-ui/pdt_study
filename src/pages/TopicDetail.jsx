@@ -16,100 +16,83 @@ import { generateChatResponse } from '../lib/ai-router';
 /* ---------- chat interface (built into this file) ---------- */
 
 const glass =
-  'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)] text-white';
+  'bg-white/90 backdrop-blur-xl border border-white/70 shadow-[0_12px_32px_-16px_rgba(91,75,214,0.28)] text-slate-900';
 
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-.ck-root { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; }
-.ck-grid {
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-          mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
-}
-@keyframes ck-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
-@keyframes ck-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ck-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes ck-pop { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ck-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ck-dot { 0%,80%,100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
+@keyframes ck-dot { 0%,80%,100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
 @keyframes ck-blink { to { visibility: hidden; } }
 @keyframes ck-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.ck-orb { animation: ck-float 14s ease-in-out infinite; }
-.ck-rise { animation: ck-rise .45s cubic-bezier(.2,.7,.2,1) both; }
-.ck-pop { animation: ck-pop .25s cubic-bezier(.2,.7,.2,1) both; }
-.ck-fade { animation: ck-fade .25s ease both; }
+
+.ck-rise { animation: ck-rise .4s cubic-bezier(.2,.7,.2,1) both; }
+.ck-pop { animation: ck-pop .22s cubic-bezier(.2,.7,.2,1) both; }
+.ck-fade { animation: ck-fade .22s ease both; }
 .ck-dot { animation: ck-dot 1.2s ease-in-out infinite; }
 .ck-caret {
-  display: inline-block; width: 8px; height: 1.1em; margin-left: 3px; vertical-align: -0.2em;
-  background: #22D3EE; border-radius: 2px; animation: ck-blink 1s steps(2, start) infinite;
+  display: inline-block; width: 7px; height: 1.05em; margin-left: 3px; vertical-align: -0.18em;
+  background: #8B7CF6; border-radius: 2px; animation: ck-blink 1s steps(2, start) infinite;
 }
 .ck-skel {
-  background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 75%);
+  background: linear-gradient(90deg, rgba(124,108,240,.08) 25%, rgba(124,108,240,.18) 50%, rgba(124,108,240,.08) 75%);
   background-size: 200% 100%; animation: ck-skel 1.6s ease-in-out infinite;
 }
-.ck-shine::before {
-  content: ''; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent);
-  transform: translateX(-130%) skewX(-18deg); transition: transform .7s ease;
-}
-.ck-shine:hover::before { transform: translateX(330%) skewX(-18deg); }
-.ck-scroll::-webkit-scrollbar { width: 8px; }
-.ck-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+.ck-scroll::-webkit-scrollbar { width: 6px; }
+.ck-scroll::-webkit-scrollbar-thumb { background: rgba(124,108,240,.2); border-radius: 6px; }
 
-/* Markdown (no typography plugin needed) */
-.ck-md { font-size: 15px; line-height: 1.75; color: #CBD5E1; overflow-wrap: anywhere; }
+.ck-md {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #334155;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+.ck-md * { max-width: 100%; box-sizing: border-box; }
 .ck-md > :first-child { margin-top: 0; }
 .ck-md > :last-child { margin-bottom: 0; }
-.ck-md p { margin: .75em 0; }
-.ck-md h1, .ck-md h2, .ck-md h3, .ck-md h4 { color: #fff; font-weight: 600; line-height: 1.3; margin: 1.2em 0 .5em; }
-.ck-md h1 { font-size: 1.25em; } .ck-md h2 { font-size: 1.15em; } .ck-md h3, .ck-md h4 { font-size: 1.02em; }
-.ck-md strong { color: #fff; font-weight: 600; }
-.ck-md a { color: #67E8F9; text-decoration: underline; text-underline-offset: 3px; }
-.ck-md ul, .ck-md ol { margin: .75em 0; padding-left: 1.4em; }
+.ck-md p { margin: .65em 0; }
+.ck-md h1, .ck-md h2, .ck-md h3, .ck-md h4 { color: #0F172A; font-weight: 600; line-height: 1.3; margin: 1em 0 .45em; }
+.ck-md h1 { font-size: 1.2em; } .ck-md h2 { font-size: 1.12em; } .ck-md h3, .ck-md h4 { font-size: 1em; }
+.ck-md strong { color: #0F172A; font-weight: 600; }
+.ck-md a { color: #6D5CE8; text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
+.ck-md ul, .ck-md ol { margin: .65em 0; padding-left: 1.35em; }
 .ck-md ul { list-style: disc; } .ck-md ol { list-style: decimal; }
-.ck-md li { margin: .3em 0; } .ck-md li::marker { color: rgba(103,232,249,.7); }
-.ck-md blockquote { margin: .9em 0; padding: .1em 0 .1em 1em; border-left: 3px solid #22D3EE; color: #94A3B8; }
-.ck-md code { background: rgba(255,255,255,.1); color: #A5F3FC; padding: .15em .4em; border-radius: 6px; font-size: .88em; }
-.ck-md pre { margin: .9em 0; padding: 14px 16px; background: rgba(2,5,11,.7); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; overflow-x: auto; }
-.ck-md pre code { background: none; padding: 0; color: #E2E8F0; }
-.ck-md table { display: block; overflow-x: auto; border-collapse: collapse; margin: .9em 0; font-size: .93em; }
-.ck-md th, .ck-md td { border: 1px solid rgba(255,255,255,.12); padding: 8px 12px; text-align: left; }
-.ck-md th { background: rgba(255,255,255,.06); color: #fff; font-weight: 600; }
-.ck-md hr { border: 0; border-top: 1px solid rgba(255,255,255,.12); margin: 1.2em 0; }
+.ck-md li { margin: .25em 0; } .ck-md li::marker { color: #8B7CF6; }
+.ck-md blockquote { margin: .8em 0; padding: .1em 0 .1em 1em; border-left: 3px solid #8B7CF6; color: #64748B; }
+.ck-md code { background: rgba(124,108,240,.1); color: #5B4BD6; padding: .15em .4em; border-radius: 6px; font-size: .88em; word-break: break-word; }
+.ck-md pre {
+  margin: .8em 0; padding: 12px 14px; background: #F8F7FF; border: 1px solid #E4DDFF;
+  border-radius: 12px; overflow-x: auto; max-width: 100%; white-space: pre;
+}
+.ck-md pre code { background: none; padding: 0; color: #1E293B; white-space: pre; word-break: normal; }
+.ck-md table { display: block; overflow-x: auto; border-collapse: collapse; margin: .8em 0; font-size: .92em; max-width: 100%; }
+.ck-md th, .ck-md td { border: 1px solid #E4DDFF; padding: 7px 10px; text-align: left; }
+.ck-md th { background: #F8F7FF; color: #0F172A; font-weight: 600; }
+.ck-md hr { border: 0; border-top: 1px solid #E4DDFF; margin: 1em 0; }
 
-@media (max-width: 767px) { .ck-orb { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .ck-orb, .ck-rise, .ck-pop, .ck-fade, .ck-dot, .ck-caret, .ck-skel { animation: none !important; }
-  .ck-shine::before { transition: none; }
+  .ck-rise, .ck-pop, .ck-fade, .ck-dot, .ck-caret, .ck-skel { animation: none !important; }
 }
 `;
 
-function ChatStyles() {
-  return <style>{styles}</style>;
-}
+function ChatStyles() { return <style>{styles}</style>; }
 
 function ChatBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="ck-grid absolute inset-0" />
-      <div className="ck-orb absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[#22D3EE]/20 blur-[100px]" />
-      <div className="ck-orb absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-violet-600/20 blur-[100px]" style={{ animationDelay: '-5s' }} />
-      <div className="ck-orb absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[100px]" style={{ animationDelay: '-9s' }} />
+      <div className="absolute -top-40 -left-32 h-[30rem] w-[30rem] rounded-full bg-[#C4B5FD]/40 blur-[100px]" />
+      <div className="absolute top-1/3 -right-40 h-[26rem] w-[26rem] rounded-full bg-[#8B7CF6]/25 blur-[100px]" />
+      <div className="absolute -bottom-44 left-1/3 h-[24rem] w-[24rem] rounded-full bg-[#A5B4FC]/25 blur-[100px]" />
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                              */
-/* ------------------------------------------------------------------ */
+/* ---------- helpers ---------- */
 
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
     try {
       const area = document.createElement('textarea');
       area.value = text;
@@ -121,19 +104,13 @@ async function copyText(text) {
       const ok = document.execCommand('copy');
       document.body.removeChild(area);
       return ok;
-    } catch {
-      return false;
-    }
+    } catch { return false; }
   }
 }
 
 function Skeleton({ className = '' }) {
   return <span aria-hidden className={`ck-skel block rounded-lg ${className}`} />;
 }
-
-/* ------------------------------------------------------------------ */
-/* Markdown                                                             */
-/* ------------------------------------------------------------------ */
 
 const Markdown = memo(function Markdown({ text }) {
   return (
@@ -143,14 +120,12 @@ const Markdown = memo(function Markdown({ text }) {
   );
 });
 
-/* ------------------------------------------------------------------ */
-/* Messages                                                             */
-/* ------------------------------------------------------------------ */
+/* ---------- messages ---------- */
 
 function TutorAvatar() {
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-violet-500 text-white shadow-lg shadow-[#22D3EE]/20">
-      <BookOpen size={17} />
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white shadow-md shadow-violet-500/25">
+      <BookOpen size={15} />
     </div>
   );
 }
@@ -163,20 +138,16 @@ function ActionButton({ icon: Icon, label, onClick, disabled, active }) {
       disabled={disabled}
       title={label}
       aria-label={label}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs transition hover:bg-white/10 hover:text-white disabled:opacity-40 ${
-        active ? 'text-emerald-300' : 'text-slate-300'
+      className={`inline-flex items-center gap-1 rounded-full border border-violet-100 bg-white px-2 py-1 text-[11px] transition hover:bg-violet-50 hover:text-violet-700 disabled:opacity-40 ${
+        active ? 'text-emerald-600' : 'text-slate-500'
       }`}
     >
-      <Icon size={14} />
+      <Icon size={13} />
       <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
 
-/**
- * onRedo     - regenerate (last answer) or retry (after an error)
- * onSaveNote - optional; shows "Save to notes"
- */
 function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
   const isUser = msg.role === 'user';
   const [copied, setCopied] = useState(false);
@@ -188,7 +159,6 @@ function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
   async function handleCopy() {
     const ok = await copyText(msg.content);
     if (!ok) return;
-
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1600);
@@ -202,7 +172,7 @@ function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
   if (isUser) {
     return (
       <div className="ck-rise flex justify-end">
-        <div className="max-w-[88%] whitespace-pre-wrap break-words rounded-3xl rounded-tr-lg bg-gradient-to-br from-cyan-500/90 to-blue-600/90 px-4 py-3 text-left text-[15px] leading-7 text-white shadow-lg shadow-[#22D3EE]/15 sm:max-w-[80%]">
+        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] px-3.5 py-2.5 text-left text-[14px] leading-6 text-white shadow-md shadow-violet-500/20 sm:max-w-[78%]">
           {msg.content}
         </div>
       </div>
@@ -211,24 +181,21 @@ function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
 
   if (msg.isError) {
     return (
-      <div className="ck-rise flex gap-3 sm:gap-4">
+      <div className="ck-rise flex gap-2.5 sm:gap-3">
         <TutorAvatar />
-
-        <div className="min-w-0 flex-1 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        <div className="min-w-0 flex-1 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
           <div className="flex items-start gap-2">
-            <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-400" />
+            <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-500" />
             <span>{msg.content}</span>
           </div>
-
           {isLast && onRedo && (
             <button
               type="button"
               onClick={onRedo}
               disabled={busy}
-              className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 disabled:opacity-50"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
             >
-              <RotateCcw size={13} />
-              Try again
+              <RotateCcw size={12} /> Try again
             </button>
           )}
         </div>
@@ -237,36 +204,24 @@ function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
   }
 
   return (
-    <div className="ck-rise group flex gap-3 sm:gap-4">
+    <div className="ck-rise group flex gap-2.5 sm:gap-3">
       <TutorAvatar />
-
-      <div className="min-w-0 flex-1">
-        <Markdown text={msg.content} />
-        {streaming && <span className="ck-caret" aria-hidden />}
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div className={`${glass} rounded-2xl rounded-tl-md px-3.5 py-3 sm:px-4`}>
+          <Markdown text={msg.content} />
+          {streaming && <span className="ck-caret" aria-hidden />}
+        </div>
 
         {!streaming && (
           <div
-            className={`mt-3 flex flex-wrap items-center gap-1.5 transition-opacity focus-within:opacity-100 ${
+            className={`mt-1.5 flex flex-wrap items-center gap-1 transition-opacity focus-within:opacity-100 ${
               isLast ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
             }`}
           >
-            <ActionButton
-              icon={copied ? Check : Copy}
-              label={copied ? 'Copied' : 'Copy'}
-              onClick={handleCopy}
-              active={copied}
-            />
-
+            <ActionButton icon={copied ? Check : Copy} label={copied ? 'Copied' : 'Copy'} onClick={handleCopy} active={copied} />
             {onSaveNote && (
-              <ActionButton
-                icon={saved ? Check : NotebookPen}
-                label={saved ? 'Saved' : 'Save to notes'}
-                onClick={handleSave}
-                disabled={saved}
-                active={saved}
-              />
+              <ActionButton icon={saved ? Check : NotebookPen} label={saved ? 'Saved' : 'Save to notes'} onClick={handleSave} disabled={saved} active={saved} />
             )}
-
             {isLast && onRedo && (
               <ActionButton icon={RotateCcw} label="Regenerate" onClick={onRedo} disabled={busy} />
             )}
@@ -279,17 +234,12 @@ function Message({ msg, isLast, busy, streaming, onRedo, onSaveNote }) {
 
 function TypingIndicator({ label = 'Thinking...' }) {
   return (
-    <div className="ck-fade flex items-center gap-3 sm:gap-4">
+    <div className="ck-fade flex items-center gap-2.5 sm:gap-3">
       <TutorAvatar />
-
-      <div className={`${glass} flex items-center gap-3 rounded-2xl rounded-tl-lg px-4 py-3 text-sm text-slate-300`}>
+      <div className={`${glass} flex items-center gap-2.5 rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[13px] text-slate-600`}>
         <span className="flex items-center gap-1" aria-hidden>
           {[0, 1, 2].map((n) => (
-            <span
-              key={n}
-              className="ck-dot h-1.5 w-1.5 rounded-full bg-[#22D3EE]"
-              style={{ animationDelay: `${n * 0.15}s` }}
-            />
+            <span key={n} className="ck-dot h-1.5 w-1.5 rounded-full bg-violet-500" style={{ animationDelay: `${n * 0.15}s` }} />
           ))}
         </span>
         {label}
@@ -300,18 +250,15 @@ function TypingIndicator({ label = 'Thinking...' }) {
 
 function ChatSkeleton() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading conversation">
-      <div className="flex justify-end">
-        <Skeleton className="h-12 w-2/3 max-w-sm !rounded-3xl" />
-      </div>
-
+    <div className="space-y-5" aria-busy="true" aria-label="Loading conversation">
+      <div className="flex justify-end"><Skeleton className="h-10 w-2/3 max-w-xs !rounded-2xl" /></div>
       {[1, 2].map((n) => (
-        <div key={n} className="flex gap-3 sm:gap-4">
-          <Skeleton className="h-9 w-9 shrink-0 !rounded-xl" />
-          <div className="flex-1 space-y-2.5">
-            <Skeleton className="h-3.5 w-11/12" />
-            <Skeleton className="h-3.5 w-full" />
-            <Skeleton className="h-3.5 w-3/4" />
+        <div key={n} className="flex gap-2.5 sm:gap-3">
+          <Skeleton className="h-8 w-8 shrink-0 !rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3 w-11/12" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-3/4" />
           </div>
         </div>
       ))}
@@ -319,15 +266,8 @@ function ChatSkeleton() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Scroll area that follows the answer, but never fights the reader     */
-/* ------------------------------------------------------------------ */
+/* ---------- scroll ---------- */
 
-/**
- * resetKey - change it (e.g. conversation id) to jump to the bottom
- * count    - number of messages (smooth scroll when it grows)
- * tick     - changes while the answer streams (keeps following if the reader is at the bottom)
- */
 function ChatScroll({ children, resetKey, count, tick }) {
   const ref = useRef(null);
   const stick = useRef(true);
@@ -336,16 +276,14 @@ function ChatScroll({ children, resetKey, count, tick }) {
   const onScroll = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    stick.current = distance < 120;
-    setShowJump(distance > 320);
+    stick.current = distance < 100;
+    setShowJump(distance > 280);
   }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     stick.current = true;
     el.scrollTop = el.scrollHeight;
   }, [resetKey]);
@@ -361,8 +299,8 @@ function ChatScroll({ children, resetKey, count, tick }) {
   }, [tick]);
 
   return (
-    <div className="relative min-h-0 flex-1">
-      <section ref={ref} onScroll={onScroll} className="ck-scroll h-full overflow-y-auto">
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      <section ref={ref} onScroll={onScroll} className="ck-scroll h-full overflow-y-auto overflow-x-hidden">
         {children}
       </section>
 
@@ -374,74 +312,63 @@ function ChatScroll({ children, resetKey, count, tick }) {
             ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' });
           }}
           aria-label="Scroll to latest message"
-          className="ck-pop absolute bottom-4 left-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-white/15 bg-[#0B1220] text-slate-200 shadow-xl shadow-black/50 transition hover:bg-[#13203A] hover:text-white"
+          className="ck-pop absolute bottom-3 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-violet-100 bg-white text-slate-600 shadow-[0_10px_24px_-10px_rgba(91,75,214,0.5)] transition hover:bg-violet-50 hover:text-violet-700"
         >
-          <ArrowDown size={18} />
+          <ArrowDown size={15} />
         </button>
       )}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Empty state                                                          */
-/* ------------------------------------------------------------------ */
+/* ---------- empty ---------- */
 
 const TINTS = [
-  { tile: 'border-[#22D3EE]/25 bg-[#22D3EE]/10 text-[#67E8F9]', edge: 'hover:from-[#22D3EE]/50' },
-  { tile: 'border-violet-400/25 bg-violet-400/10 text-violet-300', edge: 'hover:from-violet-400/50' },
-  { tile: 'border-amber-400/25 bg-amber-400/10 text-amber-300', edge: 'hover:from-amber-400/50' },
-  { tile: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300', edge: 'hover:from-emerald-400/50' }
+  { tile: 'border-violet-200 bg-violet-100 text-violet-600' },
+  { tile: 'border-sky-200 bg-sky-100 text-sky-600' },
+  { tile: 'border-amber-200 bg-amber-100 text-amber-600' },
+  { tile: 'border-emerald-200 bg-emerald-100 text-emerald-600' }
 ];
 
-/** suggestions: [{ icon, title, text }]  onPick(text) */
 function EmptyState({ heading, subtitle, suggestions = [], onPick, disabled }) {
   return (
-    <div className="mx-auto flex min-h-[60vh] w-full flex-col justify-center py-8">
-      <div className="ck-rise mb-9">
-        <div className="relative mb-6 h-16 w-16">
-          <div className="absolute inset-0 rounded-2xl bg-[#22D3EE]/40 blur-xl" />
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22D3EE] to-violet-500 shadow-lg shadow-[#22D3EE]/30">
-            <BookOpen size={29} className="text-white" />
+    <div className="mx-auto flex min-h-full w-full flex-col justify-center py-4">
+      <div className="ck-rise mb-5">
+        <div className="relative mb-3.5 h-11 w-11">
+          <div className="absolute inset-0 rounded-xl bg-violet-300/50 blur-lg" />
+          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] shadow-md shadow-violet-500/30">
+            <BookOpen size={20} className="text-white" />
           </div>
         </div>
-
-        <h2 className="bg-gradient-to-b from-white to-slate-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl">
-          {heading}
-        </h2>
-
-        {subtitle && <p className="mt-3 max-w-xl text-base leading-7 text-slate-300">{subtitle}</p>}
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{heading}</h2>
+        {subtitle && <p className="mt-1.5 max-w-lg text-xs leading-6 text-slate-500 sm:text-sm">{subtitle}</p>}
       </div>
 
       {suggestions.length > 0 && (
         <>
-          <p className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-300">
-            <Sparkles size={15} className="text-[#67E8F9]" />
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+            <Sparkles size={13} className="text-violet-500" />
             Try one of these
           </p>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {suggestions.map(({ icon: Icon, title, text }, i) => {
               const tint = TINTS[i % TINTS.length];
-
               return (
                 <button
                   key={title}
                   type="button"
                   onClick={() => onPick(text)}
                   disabled={disabled}
-                  style={{ animationDelay: `${100 + i * 60}ms` }}
-                  className={`ck-rise group rounded-2xl bg-gradient-to-br from-white/15 via-white/5 to-white/0 p-px text-left transition-all duration-300 hover:-translate-y-1 disabled:opacity-40 disabled:hover:translate-y-0 ${tint.edge}`}
+                  style={{ animationDelay: `${80 + i * 50}ms` }}
+                  className="ck-rise group rounded-2xl border border-white/70 bg-white p-3 text-left shadow-[0_10px_28px_-16px_rgba(91,75,214,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-200 disabled:opacity-40 disabled:hover:translate-y-0"
                 >
-                  <div className={`${glass} h-full rounded-2xl p-4 transition-colors group-hover:bg-white/[0.07]`}>
-                    <div className="mb-2.5 flex items-center gap-3">
-                      <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${tint.tile}`}>
-                        {Icon && <Icon size={17} />}
-                      </span>
-                      <span className="text-sm font-semibold text-white">{title}</span>
-                    </div>
-                    <p className="text-sm leading-6 text-slate-300">{text}</p>
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-lg border ${tint.tile}`}>
+                      {Icon && <Icon size={14} />}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-900">{title}</span>
                   </div>
+                  <p className="text-[11px] leading-5 text-slate-500">{text}</p>
                 </button>
               );
             })}
@@ -452,9 +379,7 @@ function EmptyState({ heading, subtitle, suggestions = [], onPick, disabled }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Composer                                                             */
-/* ------------------------------------------------------------------ */
+/* ---------- composer ---------- */
 
 function Composer({ value, onChange, onSend, onStop, sending, disabled, placeholder, hint }) {
   const ref = useRef(null);
@@ -462,20 +387,16 @@ function Composer({ value, onChange, onSend, onStop, sending, disabled, placehol
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
   }, [value]);
 
   const canSend = value.trim().length > 0 && !sending && !disabled;
 
   function handleKeyDown(event) {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
-
-    // On phones Enter adds a new line; people tap the send button instead
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
     if (touch) return;
-
     event.preventDefault();
     if (canSend) onSend();
   }
@@ -489,9 +410,7 @@ function Composer({ value, onChange, onSend, onStop, sending, disabled, placehol
       className="mx-auto w-full max-w-3xl"
     >
       <div className="group relative">
-        <div className="pointer-events-none absolute -inset-px rounded-[1.6rem] bg-gradient-to-r from-[#22D3EE]/0 via-violet-400/0 to-[#22D3EE]/0 opacity-0 blur-md transition-all duration-500 group-focus-within:from-[#22D3EE]/40 group-focus-within:via-violet-500/40 group-focus-within:to-[#22D3EE]/40 group-focus-within:opacity-100" />
-
-        <div className="relative flex items-end gap-2 rounded-3xl border border-white/10 bg-[#0B1220]/95 p-2 shadow-2xl shadow-black/40 transition-colors group-focus-within:border-[#22D3EE]/50">
+        <div className="relative flex items-end gap-1.5 rounded-2xl border border-violet-100 bg-white p-1.5 shadow-[0_14px_34px_-18px_rgba(91,75,214,0.45)] transition-colors group-focus-within:border-violet-400">
           <textarea
             ref={ref}
             rows={1}
@@ -501,7 +420,7 @@ function Composer({ value, onChange, onSend, onStop, sending, disabled, placehol
             placeholder={placeholder}
             aria-label={placeholder}
             disabled={disabled}
-            className="max-h-44 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent px-4 py-3 text-[15px] leading-6 text-white outline-none placeholder:text-slate-500 disabled:opacity-50"
+            className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-[14px] leading-5 text-slate-900 outline-none placeholder:text-slate-400 disabled:opacity-50"
           />
 
           {sending ? (
@@ -510,24 +429,23 @@ function Composer({ value, onChange, onSend, onStop, sending, disabled, placehol
               onClick={onStop}
               aria-label="Stop generating"
               title="Stop generating"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 text-violet-700 transition hover:bg-violet-100 active:scale-95"
             >
-              <Square size={15} fill="currentColor" />
+              <Square size={14} fill="currentColor" />
             </button>
           ) : (
             <button
               type="submit"
               disabled={!canSend}
               aria-label="Send message"
-              className="ck-shine relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#22D3EE] to-violet-500 text-white shadow-lg shadow-[#22D3EE]/25 transition-all hover:scale-105 hover:shadow-[#22D3EE]/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none disabled:hover:scale-100"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6] text-white shadow-[0_10px_20px_-10px_rgba(91,75,214,0.8)] transition-all hover:scale-[1.03] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none disabled:hover:scale-100"
             >
-              <ArrowUp size={20} />
+              <ArrowUp size={18} />
             </button>
           )}
         </div>
       </div>
-
-      {hint && <p className="mt-2.5 text-center text-xs text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-center text-[10px] text-slate-400">{hint}</p>}
     </form>
   );
 }
@@ -645,10 +563,8 @@ export default function TopicDetail() {
     setHistoryOpen(false);
   }
 
-  // Smooth streaming: update the screen at most once per frame
   const pushToken = useCallback((text) => {
     tokenRef.current = text;
-
     if (!frameRef.current) {
       frameRef.current = requestAnimationFrame(() => {
         frameRef.current = 0;
@@ -731,11 +647,9 @@ export default function TopicDetail() {
       setMessages([...updatedMessages, savedAssistantMessage]);
     } catch (err) {
       if (err?.aborted) {
-        // Stopped before anything arrived: keep the question in the chat
         setMessages(updatedMessages);
       } else {
         setError(err.message || 'Unable to send your question.');
-        // Remove the unanswered question and give the text back to the input
         setMessages(baseMessages);
         if (!options.skipUserInsert) setQuestion(userText);
       }
@@ -755,7 +669,6 @@ export default function TopicDetail() {
     abortRef.current?.abort();
   }
 
-  // Regenerate the last answer
   async function redo() {
     if (sending) return;
 
@@ -767,7 +680,6 @@ export default function TopicDetail() {
     const base = messages.slice(0, lastUserIndex);
 
     if (last?.role === 'assistant' && last.id && activeConversation) {
-      // Remove the old answer so reloading the chat does not show two
       await supabase
         .from('tutor_messages')
         .delete()
@@ -801,55 +713,55 @@ export default function TopicDetail() {
       return false;
     }
 
-    return true; // the button then shows "Saved"
+    return true;
   }
 
   const historyPanel = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-white/10 p-5">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between border-b border-violet-100 p-4">
+        <div className="flex items-center gap-2.5">
           <div className="relative">
-            <div className="absolute inset-0 rounded-xl bg-[#22D3EE]/40 blur-md" />
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-violet-500">
-              <GraduationCap size={20} className="text-white" />
+            <div className="absolute inset-0 rounded-xl bg-violet-300/50 blur-md" />
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CF6] to-[#5B4BD6]">
+              <GraduationCap size={18} className="text-white" />
             </div>
           </div>
           <div>
-            <p className="text-sm font-bold text-white">PDT Study</p>
-            <p className="text-xs text-slate-400">Study workspace</p>
+            <p className="text-sm font-bold text-slate-900">PDT Study</p>
+            <p className="text-[11px] text-slate-500">Study workspace</p>
           </div>
         </div>
         <button
           onClick={() => setHistoryOpen(false)}
-          className="rounded-lg p-2 text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-violet-50 hover:text-slate-700 lg:hidden"
           aria-label="Close discussions"
         >
-          <X size={19} />
+          <X size={18} />
         </button>
       </div>
 
-      <div className="p-4">
+      <div className="p-3">
         <button
           onClick={startNewConversation}
           disabled={sending}
-          className="ck-shine relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#22D3EE] via-sky-500 to-violet-500 py-3 text-sm font-semibold text-white shadow-lg shadow-[#22D3EE]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#22D3EE]/40 active:translate-y-0 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B7CF6] to-[#5B4BD6] py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(91,75,214,0.8)] transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
         >
-          <Plus size={17} />
+          <Plus size={16} />
           New discussion
         </button>
       </div>
 
-      <div className="px-4 pb-2">
-        <p className="text-xs font-semibold text-slate-400">Your discussions</p>
+      <div className="px-4 pb-1.5">
+        <p className="text-[11px] font-semibold text-slate-400">Your discussions</p>
       </div>
 
       <div className="ck-scroll flex-1 space-y-1.5 overflow-y-auto px-3 pb-4">
         {conversations.length === 0 ? (
           <div className="px-2 py-8 text-center">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-              <MessageSquare size={19} className="text-slate-400" />
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-violet-100 bg-violet-50">
+              <MessageSquare size={19} className="text-violet-500" />
             </div>
-            <p className="mt-3 text-xs text-slate-300">
+            <p className="mt-3 text-xs text-slate-500">
               Your saved discussions will appear here.
             </p>
           </div>
@@ -863,16 +775,16 @@ export default function TopicDetail() {
                 onClick={() => openConversation(conversation)}
                 className={`relative flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-all ${
                   active
-                    ? 'border-white/10 bg-gradient-to-r from-[#22D3EE]/15 to-violet-500/10 text-white'
-                    : 'border-transparent text-slate-300 hover:border-white/10 hover:bg-white/[0.06] hover:text-white'
+                    ? 'border-violet-200 bg-violet-50 text-violet-800'
+                    : 'border-transparent text-slate-600 hover:border-violet-100 hover:bg-violet-50/60 hover:text-slate-900'
                 }`}
               >
                 {active && (
-                  <span className="absolute inset-y-2.5 -left-3 w-1 rounded-full bg-[#22D3EE] shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
+                  <span className="absolute inset-y-2.5 -left-3 w-1 rounded-full bg-[#8B7CF6]" />
                 )}
                 <MessageSquare
                   size={16}
-                  className={`mt-0.5 shrink-0 ${active ? 'text-[#22D3EE]' : 'text-slate-400'}`}
+                  className={`mt-0.5 shrink-0 ${active ? 'text-violet-600' : 'text-slate-400'}`}
                 />
                 <span className="line-clamp-2 text-xs leading-5">
                   {conversation.title.replace(`${topic?.name} —`, '').trim()}
@@ -883,10 +795,10 @@ export default function TopicDetail() {
         )}
       </div>
 
-      <div className="border-t border-white/10 p-4">
+      <div className="border-t border-violet-100 p-4">
         <Link
           to="/subjects"
-          className="group flex items-center gap-2 text-xs text-slate-300 transition-colors hover:text-white"
+          className="group flex items-center gap-2 text-xs text-slate-500 transition-colors hover:text-slate-800"
         >
           <ArrowLeft size={15} className="transition-transform group-hover:-translate-x-0.5" />
           Back to subjects
@@ -895,14 +807,13 @@ export default function TopicDetail() {
     </div>
   );
 
-  /* ---------- LOADING (skeleton) ---------- */
   if (loading) {
     return (
-      <div className="ck-root fixed inset-0 z-40 flex overflow-hidden bg-[#060B16] text-white">
+      <div className="fixed inset-0 z-40 flex overflow-hidden bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] text-slate-900">
         <ChatStyles />
         <ChatBackdrop />
 
-        <aside className="relative z-10 hidden w-[270px] shrink-0 border-r border-white/10 bg-[#060B16]/70 p-5 lg:block">
+        <aside className="relative z-10 hidden w-[270px] shrink-0 border-r border-violet-100 bg-white/80 p-5 backdrop-blur-xl lg:block">
           <div className="flex items-center gap-3">
             <span className="ck-skel block h-10 w-10 rounded-xl" />
             <div className="flex-1 space-y-2">
@@ -910,14 +821,14 @@ export default function TopicDetail() {
               <span className="ck-skel block h-3 w-28 rounded-lg" />
             </div>
           </div>
-          <span className="ck-skel mt-6 block h-11 w-full rounded-xl" />
+          <span className="ck-skel mt-6 block h-11 w-full rounded-full" />
           <div className="mt-7 space-y-2.5">
             {[1, 2, 3].map(n => <span key={n} className="ck-skel block h-12 w-full rounded-xl" />)}
           </div>
         </aside>
 
-        <main className="relative z-10 flex min-w-0 flex-1 flex-col" aria-busy="true" aria-label="Loading study workspace">
-          <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-4 sm:px-5">
+        <main className="relative z-10 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" aria-busy="true" aria-label="Loading study workspace">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-violet-100 bg-white/70 px-4 backdrop-blur-xl sm:px-5">
             <div className="space-y-2">
               <span className="ck-skel block h-3 w-20 rounded-lg" />
               <span className="ck-skel block h-4 w-44 rounded-lg" />
@@ -925,26 +836,25 @@ export default function TopicDetail() {
             <span className="ck-skel block h-9 w-9 rounded-xl" />
           </div>
 
-          <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+          <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-5">
             <ChatSkeleton />
           </div>
 
-          <div className="px-4 pb-5 sm:px-6">
-            <span className="ck-skel mx-auto block h-14 w-full max-w-3xl rounded-3xl" />
+          <div className="shrink-0 px-4 pb-5 sm:px-5">
+            <span className="ck-skel mx-auto block h-14 w-full max-w-3xl rounded-2xl" />
           </div>
         </main>
       </div>
     );
   }
 
-  /* ---------- NOT FOUND ---------- */
   if (!topic) {
     return (
-      <div className="ck-root relative flex min-h-screen items-center justify-center bg-[#060B16] p-6 text-white">
+      <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] p-6 text-slate-900">
         <ChatStyles />
         <ChatBackdrop />
-        <div className={`${glass} ck-pop relative z-10 flex max-w-md items-start gap-3 rounded-2xl p-5 text-rose-200`}>
-          <AlertCircle size={20} className="mt-0.5 shrink-0 text-rose-400" />
+        <div className={`${glass} ck-pop relative z-10 flex max-w-md items-start gap-3 rounded-2xl p-5 text-rose-700`}>
+          <AlertCircle size={20} className="mt-0.5 shrink-0 text-rose-500" />
           <p className="text-sm">{error || 'Topic not found.'}</p>
         </div>
       </div>
@@ -959,12 +869,12 @@ export default function TopicDetail() {
   ];
 
   return (
-    <div className="ck-root fixed inset-0 z-40 flex overflow-hidden bg-[#060B16] text-white">
+    <div className="fixed inset-0 z-40 flex h-[100dvh] w-full overflow-hidden bg-gradient-to-b from-[#E9E4FF] via-[#F1EEFF] to-[#F6F5FF] text-slate-900">
       <ChatStyles />
       <ChatBackdrop />
 
       {desktopSidebar && (
-        <aside className="relative z-10 hidden w-[270px] shrink-0 border-r border-white/10 bg-[#060B16]/70 backdrop-blur-xl lg:block">
+        <aside className="relative z-10 hidden w-[270px] shrink-0 border-r border-violet-100 bg-white/80 backdrop-blur-xl lg:block">
           {historyPanel}
         </aside>
       )}
@@ -974,62 +884,62 @@ export default function TopicDetail() {
           <button
             aria-label="Close discussion history"
             onClick={() => setHistoryOpen(false)}
-            className="ck-fade absolute inset-0 bg-[#02050B]/70 backdrop-blur-sm"
+            className="ck-fade absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
           />
-          <aside className="relative h-full w-[min(85vw,300px)] border-r border-white/10 bg-[#0B1220] shadow-[20px_0_60px_rgba(0,0,0,0.5)]">
+          <aside className="relative h-full w-[min(85vw,300px)] border-r border-violet-100 bg-white shadow-[20px_0_60px_rgba(91,75,214,0.2)]">
             {historyPanel}
           </aside>
         </div>
       )}
 
-      <main className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#060B16]/70 px-3 backdrop-blur-xl sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
+      <main className="relative z-10 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-violet-100 bg-white/70 px-2.5 backdrop-blur-xl sm:px-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setHistoryOpen(true)}
-              className="rounded-xl p-2 text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
+              className="rounded-xl p-2 text-slate-500 transition hover:bg-violet-50 hover:text-slate-800 lg:hidden"
               aria-label="Open discussions"
             >
-              <Menu size={21} />
+              <Menu size={19} />
             </button>
 
             <button
               onClick={() => setDesktopSidebar(!desktopSidebar)}
-              className="hidden rounded-xl p-2 text-slate-300 transition hover:bg-white/10 hover:text-white lg:block"
+              className="hidden rounded-xl p-2 text-slate-500 transition hover:bg-violet-50 hover:text-slate-800 lg:block"
               aria-label="Toggle sidebar"
             >
               {desktopSidebar
-                ? <PanelLeftClose size={20} />
-                : <PanelLeftOpen size={20} />}
+                ? <PanelLeftClose size={18} />
+                : <PanelLeftOpen size={18} />}
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-xs text-slate-400">
+              <p className="truncate text-[10px] text-slate-500 sm:text-[11px]">
                 {subject?.name || 'Subject'}
               </p>
-              <h1 className="truncate text-sm font-semibold sm:text-base">
+              <h1 className="truncate text-sm font-semibold text-slate-900 sm:text-base">
                 {topic.name}
               </h1>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-2 rounded-full border border-[#22D3EE]/20 bg-[#22D3EE]/10 px-3 py-1.5 text-xs font-medium text-[#67E8F9] sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            <span className="hidden items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-700 sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
               Topic Tutor
             </span>
             <Link
               to={`/subjects/${topic.subject_id}`}
-              className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-slate-300 transition hover:-translate-x-0.5 hover:bg-white/10 hover:text-white"
+              className="rounded-xl border border-violet-100 bg-white p-2 text-slate-500 transition hover:-translate-x-0.5 hover:bg-violet-50 hover:text-slate-800"
               aria-label="Back to subject"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={16} />
             </Link>
           </div>
         </header>
 
         <ChatScroll resetKey={activeConversation} count={messages.length} tick={streamText.length}>
-          <div className="mx-auto w-full max-w-3xl px-3 py-6 sm:px-6 sm:py-8">
+          <div className="mx-auto w-full max-w-3xl px-2.5 py-3 sm:px-5 sm:py-5">
             {opening ? (
               <ChatSkeleton />
             ) : messages.length === 0 && !sending ? (
@@ -1040,7 +950,7 @@ export default function TopicDetail() {
                 onPick={(text) => setQuestion(text)}
               />
             ) : (
-              <div className="space-y-7">
+              <div className="space-y-4 sm:space-y-5">
                 {messages.map((message, index) => (
                   <Message
                     key={message.id || index}
@@ -1062,18 +972,18 @@ export default function TopicDetail() {
           </div>
         </ChatScroll>
 
-        <footer className="shrink-0 bg-gradient-to-t from-[#060B16] via-[#060B16]/90 to-transparent px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
+        <footer className="relative z-10 shrink-0 bg-gradient-to-t from-[#F1EEFF] via-[#F1EEFF]/95 to-[#F1EEFF]/70 px-2.5 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5 sm:px-5 sm:pb-5">
           {error && (
-            <div className="ck-pop mx-auto mb-3 flex max-w-3xl items-start gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-              <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-400" />
+            <div className="ck-pop mx-auto mb-2.5 flex max-w-3xl items-start gap-2 rounded-2xl bg-rose-100 px-3 py-2 text-xs text-rose-700">
+              <AlertCircle size={14} className="mt-0.5 shrink-0 text-rose-500" />
               <span className="flex-1">{error}</span>
               <button
                 type="button"
                 onClick={() => setError('')}
                 aria-label="Dismiss error"
-                className="rounded p-0.5 text-rose-300 hover:bg-white/10 hover:text-white"
+                className="rounded p-0.5 text-rose-600 hover:bg-rose-200/60"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             </div>
           )}

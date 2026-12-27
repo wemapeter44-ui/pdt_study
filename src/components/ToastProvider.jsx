@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -21,26 +20,26 @@ const ToastContext = createContext(null);
 const toastStyles = {
   success: {
     icon: CheckCircle2,
-    color: 'text-emerald-400',
-    border: 'border-emerald-400/20',
+    color: 'text-emerald-600',
+    border: 'border-emerald-200',
     title: 'Success'
   },
   error: {
     icon: XCircle,
-    color: 'text-rose-400',
-    border: 'border-rose-400/20',
+    color: 'text-rose-600',
+    border: 'border-rose-200',
     title: 'Something went wrong'
   },
   warning: {
     icon: AlertTriangle,
-    color: 'text-amber-400',
-    border: 'border-amber-400/20',
+    color: 'text-amber-600',
+    border: 'border-amber-200',
     title: 'Warning'
   },
   info: {
     icon: Info,
-    color: 'text-[#22D3EE]',
-    border: 'border-[#22D3EE]/20',
+    color: 'text-violet-600',
+    border: 'border-violet-200',
     title: 'Information'
   }
 };
@@ -115,7 +114,7 @@ export default function ToastProvider({ children }) {
             <div
               key={item.id}
               role="status"
-              className={`flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111B2B] p-4 shadow-2xl shadow-black/40`}
+              className={`flex items-center gap-3 rounded-2xl border ${style.border} bg-white/95 p-4 shadow-[0_16px_40px_-16px_rgba(91,75,214,0.35)] backdrop-blur-xl`}
               style={{
                 animation: 'toast-enter .25s ease-out both'
               }}
@@ -126,7 +125,7 @@ export default function ToastProvider({ children }) {
                 <p className={`text-sm font-semibold ${style.color}`}>
                   {style.title}
                 </p>
-                <p className="mt-0.5 break-words text-sm text-slate-300">
+                <p className="mt-0.5 break-words text-sm text-slate-600">
                   {item.message}
                 </p>
               </div>
@@ -135,7 +134,7 @@ export default function ToastProvider({ children }) {
                 type="button"
                 onClick={() => removeToast(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-violet-50 hover:text-slate-700"
               >
                 <X size={17} />
               </button>

@@ -1,4 +1,3 @@
-﻿
 import { Link } from 'react-router-dom';
 
 export default function BrandLogo({
@@ -15,11 +14,11 @@ export default function BrandLogo({
       <img
         src="/pdt-study.png"
         alt="PDT Study"
-        className={`${iconSize} shrink-0 object-contain`}
+        className={`${iconSize} shrink-0 rounded-lg object-contain`}
       />
 
-      <span className={`${size} font-semibold tracking-tight text-white`}>
-        PDT <span className="font-normal text-[#94A3B8]">Study</span>
+      <span className={`${size} tracking-tight text-slate-900`}>
+        <span className="font-extrabold">PDT</span> <span className="font-medium">Study</span>
       </span>
     </Link>
   );
