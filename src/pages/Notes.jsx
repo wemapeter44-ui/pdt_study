@@ -925,7 +925,7 @@ export default function Notes() {
                 }}
                 className={inputStyle}
               >
-                <option className={optionClass} value="">General note — no subject</option>
+                <option className={optionClass} value="">General note ï¿½ no subject</option>
                 {subjects.map((subject) => (
                   <option className={optionClass} key={subject.id} value={subject.id}>
                     {subject.name}

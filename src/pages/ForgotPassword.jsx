@@ -233,7 +233,7 @@ export default function ForgotPassword() {
 
         {/* FOOTER */}
         <p className="mt-3 text-center text-[11px] text-slate-400">
-          PDT Study · Learn. Practice. Excel.
+          PDT Study ï¿½ Learn. Practice. Excel.
         </p>
       </div>
     </main>

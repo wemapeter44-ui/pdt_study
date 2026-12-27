@@ -808,7 +808,7 @@ export default function Tutor() {
               <h1 className="truncate text-sm font-semibold text-slate-900 sm:text-base">{headerTitle}</h1>
               <p className="flex items-center gap-1.5 text-[10px] text-slate-500 sm:text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Study Tutor · Online
+                Study Tutor ï¿½ Online
               </p>
             </div>
           </div>
@@ -887,7 +887,7 @@ export default function Tutor() {
             sending={sending}
             disabled={!conversationId || initializing || loading}
             placeholder="Ask a question or enter a topic..."
-            hint="Enter to send · Shift + Enter for a new line"
+            hint="Enter to send ï¿½ Shift + Enter for a new line"
           />
         </footer>
       </main>

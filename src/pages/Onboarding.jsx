@@ -232,7 +232,7 @@ export default function Onboarding() {
               {busy ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  Saving…
+                  Savingï¿½
                 </>
               ) : (
                 <>

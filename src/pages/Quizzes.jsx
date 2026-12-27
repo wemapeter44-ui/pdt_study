@@ -1034,7 +1034,7 @@ export default function Quizzes() {
                 <div className="flex justify-between items-center text-[11px] text-slate-500 mb-2 sm:text-xs">
                   <span className="font-medium">Your progress</span>
                   <span className="font-semibold text-violet-600 tabular-nums">
-                    {answeredCount} of {quizQuestions.length} answered · {progress}%
+                    {answeredCount} of {quizQuestions.length} answered ï¿½ {progress}%
                   </span>
                 </div>
 
@@ -1120,7 +1120,7 @@ export default function Quizzes() {
                   </div>
 
                   <p className="hidden sm:block text-[11px] text-slate-400 mt-4">
-                    Shortcuts: press 1–4 to choose an answer, and ? ? to move between questions.
+                    Shortcuts: press 1ï¿½4 to choose an answer, and ? ? to move between questions.
                   </p>
                 </div>
 

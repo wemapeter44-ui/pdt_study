@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PDT Study - AI service
  * src/lib/ai-router.js
  */
