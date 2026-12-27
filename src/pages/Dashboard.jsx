@@ -108,7 +108,7 @@ export default function Dashboard() {
     ? Math.min(Math.round(attempts.reduce((sum, a) => sum + pct(a), 0) / attempts.length), 100)
     : 0;
 
-  const show = (value) => (loading ? '�' : value);
+  const show = (value) => (loading ? '' : value);
 
   const latest = subjects[subjects.length - 1];
 
@@ -116,7 +116,7 @@ export default function Dashboard() {
     { to: '/notes', icon: FileText, label: 'Notes', value: show(notes), tone: 'bg-violet-100 text-violet-600' },
     { to: '/flashcards', icon: Layers, label: 'Cards', value: show(cards), tone: 'bg-sky-100 text-sky-600' },
     { to: '/quizzes', icon: ClipboardList, label: 'Quizzes', value: show(quizzes.length), tone: 'bg-emerald-100 text-emerald-600' },
-    { to: '/quizzes', icon: Trophy, label: 'Avg', value: loading || !attempts.length ? '�' : `${average}%`, tone: 'bg-amber-100 text-amber-600' }
+    { to: '/quizzes', icon: Trophy, label: 'Avg', value: loading || !attempts.length ? '' : `${average}%`, tone: 'bg-amber-100 text-amber-600' }
   ];
 
   return (
@@ -165,7 +165,7 @@ export default function Dashboard() {
 
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-violet-100">{latest ? 'Today�s Focus' : 'Get started'}</p>
+            <p className="text-[11px] text-violet-100">{latest ? 'Todays Focus' : 'Get started'}</p>
             <h2 className="mt-0.5 truncate text-xl font-semibold sm:text-2xl">
               {latest ? latest.name : 'Add your first subject'}
             </h2>
@@ -287,7 +287,7 @@ export default function Dashboard() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-slate-900">{n.title || 'Untitled note'}</span>
-                    <span className="block truncate text-[11px] text-slate-500">Note � {day(n.updated_at)}</span>
+                    <span className="block truncate text-[11px] text-slate-500">Note  {day(n.updated_at)}</span>
                   </span>
                   <ChevronRight size={15} className="shrink-0 text-slate-400" />
                 </Link>
@@ -307,7 +307,7 @@ export default function Dashboard() {
                       {quizzes.find((q) => q.id === a.quiz_id)?.title || 'Quiz'}
                     </span>
                     <span className="block truncate text-[11px] text-slate-500">
-                      {a.score} of {a.total_questions} correct � {day(a.completed_at)}
+                      {a.score} of {a.total_questions} correct  {day(a.completed_at)}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold text-violet-700">{pct(a)}%</span>

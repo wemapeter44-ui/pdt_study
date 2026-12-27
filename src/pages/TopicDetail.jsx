@@ -516,7 +516,7 @@ export default function TopicDetail() {
         .from('tutor_conversations')
         .select('id, title, created_at')
         .eq('user_id', user.id)
-        .ilike('title', `${data.name} —%`)
+        .ilike('title', `${data.name} -%`)
         .order('created_at', { ascending: false });
 
     if (conversationError) {
@@ -600,7 +600,7 @@ export default function TopicDetail() {
             .from('tutor_conversations')
             .insert({
               user_id: user.id,
-              title: `${topic.name} — ${userText.slice(0, 60)}`
+              title: `${topic.name} - ${userText.slice(0, 60)}`
             })
             .select('id, title, created_at')
             .single();
@@ -787,7 +787,7 @@ export default function TopicDetail() {
                   className={`mt-0.5 shrink-0 ${active ? 'text-violet-600' : 'text-slate-400'}`}
                 />
                 <span className="line-clamp-2 text-xs leading-5">
-                  {conversation.title.replace(`${topic?.name} —`, '').trim()}
+                  {conversation.title.replace(`${topic?.name} -`, '').trim()}
                 </span>
               </button>
             );
@@ -996,7 +996,7 @@ export default function TopicDetail() {
             sending={sending}
             disabled={opening}
             placeholder={`Ask about ${topic.name}...`}
-            hint="PDT Study · Learn with purpose"
+            hint="PDT Study  Learn with purpose"
           />
         </footer>
       </main>

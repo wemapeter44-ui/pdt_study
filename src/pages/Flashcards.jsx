@@ -365,7 +365,7 @@ export default function Flashcards() {
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                   <BookOpen size={12} />
                   {getSubjectName(card.subject_id)}
-                  {card.topic_id && ` � ${getTopicName(card.topic_id)}`}
+                  {card.topic_id && `  ${getTopicName(card.topic_id)}`}
                 </div>
               </div>
             </div>
@@ -434,7 +434,7 @@ export default function Flashcards() {
                   }}
                   className="h-11 rounded-2xl border border-violet-100 bg-white px-3 text-sm text-slate-700 outline-none focus:border-violet-500"
                 >
-                  <option value="">General � no subject</option>
+                  <option value="">General  no subject</option>
                   {subjects.map((subject) => (
                     <option key={subject.id} value={subject.id}>
                       {subject.name}

@@ -301,7 +301,7 @@ function LayoutShell() {
   }, [pathname]);
 
   useEffect(() => {
-    document.title = `${pageTitle(pathname)} · PDT Study`;
+    document.title = `${pageTitle(pathname)}  PDT Study`;
   }, [pathname]);
 
   useEffect(() => {
